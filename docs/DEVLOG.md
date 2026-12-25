@@ -1,5 +1,28 @@
 # Devlog — The Wisteria Wall
 
+## v0.3.0 — M3, the full twelve walls (2026-12-26)
+
+- Walls VII–XII laid out, depth systems still sealed, dusk
+  deepening to night: VII The Westering Shade (10×7, par 26 —
+  west hooks early, east pocket last; hint foreshadows shade
+  drift), VIII The Aphid Bridge (10×7, par 29 — bridge hook
+  with aphid seeds on both mouths), IX The Pruning Pocket
+  (10×7, par 30 — horizontal thorn hedge, one bridge, corner
+  pocket last; hint foreshadows the shears), X The Three
+  Chambers (11×7, par 33 — two hedges, finish a chamber before
+  leaving it), XI The Spiral Trellis (11×7, par 30 — thorns
+  curl round a heart hook that is a bridge, not a destination),
+  XII The Night Wall (11×7, par 35 — six hooks, two thorn
+  columns, east pocket last).
+- Pars certified by the A* solver; greedy nearest-hook bot
+  boxes in on all twelve walls; seeded random bots clear ~0%.
+  Wall VII's solver line under bound shade costs 27 against
+  sealed 26 and still wins inside budget — the M4 systems have
+  room to bite without breaking the walls.
+- Menu cards compacted so all twelve plant tags fit the board;
+  the duplicated "Garden labels" control on the last wall's
+  win overlay is fixed.
+
 ## v0.2.0 — M2, six walls (2026-12-26)
 
 - Walls IV–VI, dusk deepening per wall: IV The Side Pocket
