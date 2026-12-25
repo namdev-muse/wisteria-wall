@@ -1,0 +1,20 @@
+{
+  "name": "wisteria-wall",
+  "version": "0.1.0",
+  "description": "The Wisteria Wall — a 3D trellis vine-growing puzzle. Grow the tendril cell by cell across the cottage wall, touch every blossom hook, and save pocket hooks for last.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "serve": "python3 -m http.server 8991",
+    "smoke": "node tests/smoke.js",
+    "bot": "node tests/bot.js",
+    "render-check": "node tests/render-check.js",
+    "screenshots": "node tests/screenshots.js",
+    "tail-check": "node tests/tail-check.js",
+    "test": "node tests/smoke.js && node tests/bot.js && node tests/tail-check.js"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.49.0"
+  }
+}

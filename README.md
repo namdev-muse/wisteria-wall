@@ -1,0 +1,72 @@
+# The Wisteria Wall
+
+A 3D trellis vine-growing puzzle. Grow the wisteria tendril
+across the cottage wall one cell at a time, touch every blossom
+hook before the water runs out — and save pocket hooks for last,
+because your own vine cannot be crossed.
+
+**Play:** https://namdev-muse.github.io/wisteria-wall/
+*(live once the sprint's first milestone run deploys v0.1.0)*
+
+![Menu over the live wall](docs/screenshots/menu-1280x720.png)
+![Wall I mid-grow](docs/screenshots/wall1-mid-1280x720.png)
+
+## How to play
+
+One verb: **grow**. The tendril tip grows one trellis cell per
+tap — **WASD**, the **arrow keys**, or click a neighbouring
+cell. Grown vine is permanent and cannot be crossed, so the
+route you make is the wall you climb. Touch every **blossom
+hook** to bring the wall into bloom.
+
+- Each grow costs **1 water** against the wall's budget
+  (solver par + 6). Growing into a **sun patch** refunds 2
+  water, once per patch.
+- **Shutters** (warm light leaking through the louvers) and
+  **thorn brambles** bar their cells.
+- Every refusal is named and free: off the wall, into a shutter,
+  into thorns, into your own vine. **R** regrows instantly —
+  a pocket hook visited too early boxes the tip in, so the
+  greedy route is a trap and the pocket goes last.
+- Rank **S/A/B** (blossom stamp) against BFS solver par,
+  persisted on the garden-label cards. **.** waits, **P**
+  pauses, **M** mutes.
+
+Deeper walls will bind three more rules, one at a time — they
+are defined in the sim and shown as sealed "?" chips for now:
+**shade drift** (VII — evening shade takes a column at a time;
+growing into shade costs 2), **aphids** (VIII — they spread
+along the grown vine toward the tip and nibble it off) and
+**pruning** (IX — **X** cuts the last segment back for 1 water,
+the escape when the vine boxes itself in). Walls X–XII will
+bind all three.
+
+## Walls (v0.1.0)
+
+| Wall | Name | Hooks | Par | Water |
+|---|---|---|---|---|
+| I | The First Tendril | 3 | 14 | 20 |
+| II | The Thorn Hedge | 3 | 15 | 21 |
+| III | The Pocket Hook | 4 | 20 | 26 |
+
+Pars are certified by the BFS solver in `tests/bot.js`;
+seeded random bots clear ≤0.43%, and a greedy
+always-grow-toward-the-nearest-hook bot boxes itself in on
+every wall.
+
+## Tech
+
+- Three.js 0.160.0 via CDN import map, no build step, static
+  files on GitHub Pages. ACES tone mapping, soft shadows, fog.
+- `physics.js` is a pure deterministic sim (no DOM, no
+  randomness); the browser only animates its verdicts.
+- Web Audio SFX (grow rustle, blossom chime, denial thock, win
+  arpeggio), settings persisted (sound / volume / reduce shake /
+  reduce flashing).
+- Tests: `npm test` (smoke + bot + tail-check),
+  `npm run render-check`, `npm run screenshots`
+  (playwright-core headless harness).
+
+## License
+
+MIT — see [LICENSE](LICENSE).
