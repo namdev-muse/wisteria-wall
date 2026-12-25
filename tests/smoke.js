@@ -1,6 +1,7 @@
-// The Wisteria Wall v0.3.0 — smoke tests for the pure sim:
+// The Wisteria Wall v0.4.0 — smoke tests for the pure sim:
 // grow / hook / sun / named free denials / ranks / wait-lose,
-// and the three depth systems bound and sealed.
+// and the three depth systems unsealed (VII shade, VIII
+// aphids, IX shade+pruning, X-XII all three).
 import {
   VERSION, LEVELS, levelByN, createState, applyAction,
   hooksTouched, shadeCols, rankFor, legalGrows,
@@ -18,12 +19,17 @@ const play = (s, dirs, rules) => {
   return r;
 };
 
-check('version 0.3.0', VERSION === '0.3.0', VERSION);
+check('version 0.4.0', VERSION === '0.4.0', VERSION);
 check('twelve walls at M3', LEVELS.length === 12);
 for (const l of LEVELS) {
   check(`wall ${l.n} budget is par+6`, l.budget === l.par + 6, `${l.par}/${l.budget}`);
-  check(`wall ${l.n} depth systems sealed`,
-    !l.rules.shade && !l.rules.aphids && !l.rules.pruning);
+  const want = l.n <= 6 ? [false, false, false]
+    : l.n === 7 ? [true, false, false]
+    : l.n === 8 ? [false, true, false]
+    : l.n === 9 ? [true, false, true] : [true, true, true];
+  check(`wall ${l.n} depth rules bound as taught`,
+    l.rules.shade === want[0] && l.rules.aphids === want[1] &&
+    l.rules.pruning === want[2], JSON.stringify(l.rules));
   check(`wall ${l.n} carries shade/aphid data`,
     l.shadeEvery > 0 && l.aphidEvery > 0 && l.aphidSeeds.length >= 2);
 }
@@ -230,18 +236,54 @@ for (const l of LEVELS) {
     !guard(levelByN(10), 7, 6) && !guard(levelByN(10), 7, 0));
   check('wall XII east pocket guarded north and south',
     guard(levelByN(12), 10, 2) && guard(levelByN(12), 10, 4));
-  // Bound-line feasibility for M4: VII solver-shaped west-first
-  // line under shade costs more than sealed but stays in budget.
+  // M4 bound line: VII west-first line wins at bound par 27
+  // with shade bound (the wall's own rules); the same line
+  // sealed costs 26 — shade bites by exactly the surcharge.
   const line = ['up','up','up','up','up','up','right','right','right',
     'right','right','down','down','right','down','down','left','down',
     'down','right','right','right','right','up','left','up','up','right'];
-  const sealed = play(createState(7), line);
-  const bound = play(createState(7), line, { shade: true });
-  check('wall VII shade bound bites but wins within budget',
-    sealed.state.status === 'won' && bound.state.status === 'won' &&
-    bound.state.moves > sealed.state.moves &&
-    bound.state.moves <= levelByN(7).budget,
+  const sealed = play(createState(7), line,
+    { shade: false, aphids: false, pruning: false });
+  const bound = play(createState(7), line);
+  check('wall VII shade bound wins at par 27, sealed line 26',
+    sealed.state.status === 'won' && sealed.state.moves === 26 &&
+    bound.state.status === 'won' && bound.state.moves === 27 &&
+    bound.state.moves === levelByN(7).par,
     `sealed ${sealed.state.moves} bound ${bound.state.moves}`);
+}
+
+// M4 bound behaviour on the teaching walls.
+{
+  // VII: shade takes column 0 after 5 grows (shadeEvery 5).
+  let r = play(createState(7), ['up', 'up', 'up', 'up', 'up']);
+  check('wall VII shade binds after 5 grows',
+    shadeCols(r.state, levelByN(7).rules) === 1 &&
+    r.events.some((e) => e.kind === 'shade'));
+  // VIII: solver-line prefix attaches an aphid at the west
+  // bridge mouth (3,3); it then spreads toward the tip.
+  r = play(createState(8),
+    ['right','right','up','up','left','up','up','up','left','up',
+     'right','right','down','down','down','right']);
+  check('wall VIII aphid attaches at bridge mouth',
+    r.state.aphids.length === 1 &&
+    r.events.some((e) => e.kind === 'aphid-attach'),
+    JSON.stringify(r.state.aphids));
+  const idxBefore = r.state.aphids[0].index;
+  r = play(r.state, ['right', 'right', 'right']);
+  check('wall VIII aphid spreads toward the tip',
+    r.state.aphids.length === 1 && r.state.aphids[0].index > idxBefore,
+    `${idxBefore} -> ${r.state.aphids[0]?.index}`);
+  // IX: pruning bound — grow east, snip back, regrow free cell.
+  r = play(createState(9), ['right', 'right', 'right']);
+  const before = r.state.moves;
+  r = applyAction(r.state, { type: 'prune' });
+  check('wall IX prune bound, retreats tip for 1 water',
+    r.ok && r.state.path.length === 3 && r.state.moves === before + 1 &&
+    legalGrows(r.state).includes('right'));
+  // VIII pruning still sealed; VII aphids still sealed.
+  const denied = applyAction(createState(8), { type: 'prune' });
+  check('wall VIII pruning still sealed, denied free',
+    !denied.ok && /still sealed/.test(denied.denial) && denied.state.moves === 0);
 }
 
 console.log(`smoke: ${passed} passed, ${failed} failed`);

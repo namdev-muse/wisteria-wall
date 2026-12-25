@@ -1,7 +1,9 @@
-// The Wisteria Wall v0.3.0 — bot harness: A* solver certifies
-// par for every wall; seeded random, greedy-nearest-hook and
-// no-input bots must fail. Depth ablation: binding shade on
-// Wall I's solver line costs strictly more than sealed.
+// The Wisteria Wall v0.4.0 — bot harness: ordered-path A*
+// solver certifies bound par for every wall (shade surcharge,
+// aphid spread/nibble and prune actions modelled); seeded
+// random, greedy-nearest-hook and no-input bots must fail
+// under the bound rules. Ablation: bound par strictly above
+// sealed par on every wall VII-XII.
 import {
   LEVELS, createState, applyAction, hooksTouched,
 } from '../physics.js';
@@ -12,33 +14,34 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-// A* over (vine mask, tip): edge cost 1, or -1 net when the
-// grow lands on an unspent sun patch (sun cells are part of the
-// mask, so first-touch is exact). Mask is BigInt — walls run
-// past 31 cells. Heuristic is admissible: MST over tip +
-// untouched hooks using true grid distances (blocked cells
-// respected, vine ignored), minus 2 per unspent sun patch —
-// so the first goal popped is the certified par. Plain
-// Dijkstra explored 125k states on Wall III and explodes on
-// the 10x7 Wall VI; A* certifies VI in ~66k.
-export function solve(level) {
+// A* over the ordered vine path (M4 bound solver): state is
+// (path, grows, sunMask, aphid segment indices) because shade
+// surcharge depends on grows, aphids spread along the path and
+// can nibble the tip segment off, and pruning retreats along
+// it. Edge costs: grow 1 (2 into a shaded column, -2 refund on
+// an unspent sun patch), prune 1. Wait is excluded — cadences
+// count grows, so waiting can never help. Heuristic is
+// admissible: MST over tip + untouched hooks using true grid
+// distances (blocked respected, vine ignored), minus 2 per
+// unspent sun patch; shade/aphid/prune effects only add cost,
+// so the first goal popped is the certified bound par. The cap
+// (level.par) prunes states that cannot beat par without
+// affecting the optimality proof.
+export function solve(level, rules = level.rules, cap = level.par) {
   const idx = (x, y) => y * level.w + x;
   const blocked = new Set(level.blocked.map((b) => idx(b.x, b.y)));
   const hooks = level.hooks.map(([x, y]) => idx(x, y));
-  const suns = new Set(level.suns.map(([x, y]) => idx(x, y)));
-  const start = idx(level.root.x, level.root.y);
-  const key = (m, t) => m.toString() + ':' + t;
-  const xy = (i) => [i % level.w, Math.floor(i / level.w)];
-  // All-pairs grid distances (respect blocked, ignore vine).
+  const suns = level.suns.map(([x, y]) => idx(x, y));
+  const seeds = new Set(level.aphidSeeds.map(([x, y]) => idx(x, y)));
   const N = level.w * level.h, dist = [];
-  for (let s = 0; s < N; s++) {
+  for (let s0 = 0; s0 < N; s0++) {
     const d = new Array(N).fill(Infinity);
-    if (!blocked.has(s)) {
-      d[s] = 0;
-      const q = [s];
+    if (!blocked.has(s0)) {
+      d[s0] = 0;
+      const q = [s0];
       while (q.length) {
         const cur = q.shift();
-        const [x, y] = xy(cur);
+        const x = cur % level.w, y = Math.floor(cur / level.w);
         for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
           const nx = x + dx, ny = y + dy;
           if (nx < 0 || ny < 0 || nx >= level.w || ny >= level.h) continue;
@@ -51,38 +54,54 @@ export function solve(level) {
     }
     dist.push(d);
   }
-  function heur(mask, tip) {
+  const hCache = new Map();
+  function heur(mask, tip, sunMask) {
+    const ck = mask.toString() + ':' + tip + ':' + sunMask;
+    const hit = hCache.get(ck);
+    if (hit !== undefined) return hit;
     const left = hooks.filter((h) => !((mask >> BigInt(h)) & 1n));
-    if (!left.length) return 0;
-    const nodes = [tip, ...left];
-    const inTree = new Set([0]);
-    let total = 0;
-    while (inTree.size < nodes.length) {
-      let bestD = Infinity, bestJ = -1;
-      for (const i of inTree) {
-        for (let j = 0; j < nodes.length; j++) {
-          if (inTree.has(j)) continue;
-          const d = dist[nodes[i]][nodes[j]];
-          if (d < bestD) { bestD = d; bestJ = j; }
+    let out = 0;
+    if (left.length) {
+      const nodes = [tip, ...left];
+      const inTree = new Set([0]);
+      let total = 0;
+      while (inTree.size < nodes.length) {
+        let bestD = Infinity, bestJ = -1;
+        for (const i of inTree) {
+          for (let j = 0; j < nodes.length; j++) {
+            if (inTree.has(j)) continue;
+            const d = dist[nodes[i]][nodes[j]];
+            if (d < bestD) { bestD = d; bestJ = j; }
+          }
         }
+        if (bestJ < 0) { total = Infinity; break; }
+        total += bestD;
+        inTree.add(bestJ);
       }
-      if (bestJ < 0) return Infinity;
-      total += bestD;
-      inTree.add(bestJ);
+      let unspent = 0;
+      suns.forEach((sun, i) => { if (!(sunMask & (1 << i))) unspent++; });
+      out = total - 2 * unspent;
     }
-    let unspent = 0;
-    for (const s of suns) if (!((mask >> BigInt(s)) & 1n)) unspent++;
-    return total - 2 * unspent;
+    hCache.set(ck, out);
+    return out;
   }
-  const best = new Map(), parent = new Map();
-  const heap = [];
-  const push = (f, c, m, t) => {
-    heap.push([f, c, m, t]);
+  // node: [f, g, pathStr, mask, grows, sunMask, aphidsStr]
+  const keyOf = (n) => n[2] + '|' + n[4] + '|' + n[5] + '|' + n[6];
+  const startCell = idx(level.root.x, level.root.y);
+  const start = [0, 0, String.fromCharCode(startCell),
+    1n << BigInt(startCell), 0, 0, ''];
+  start[0] = heur(start[3], startCell, 0);
+  const best = new Map([[keyOf(start), 0]]);
+  const parent = new Map();
+  const heap = [start];
+  const less = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] > b[1]);
+  const push = (n) => {
+    heap.push(n);
     let i = heap.length - 1;
     while (i > 0) {
-      const p = (i - 1) >> 1;
-      if (heap[p][0] <= heap[i][0]) break;
-      [heap[p], heap[i]] = [heap[i], heap[p]]; i = p;
+      const par = (i - 1) >> 1;
+      if (!less(heap[i], heap[par])) break;
+      [heap[par], heap[i]] = [heap[i], heap[par]]; i = par;
     }
   };
   const pop = () => {
@@ -92,46 +111,85 @@ export function solve(level) {
       let i = 0;
       for (;;) {
         const l = 2 * i + 1, r = l + 1;
-        let s = i;
-        if (l < heap.length && heap[l][0] < heap[s][0]) s = l;
-        if (r < heap.length && heap[r][0] < heap[s][0]) s = r;
-        if (s === i) break;
-        [heap[s], heap[i]] = [heap[i], heap[s]]; i = s;
+        let sm = i;
+        if (l < heap.length && less(heap[l], heap[sm])) sm = l;
+        if (r < heap.length && less(heap[r], heap[sm])) sm = r;
+        if (sm === i) break;
+        [heap[sm], heap[i]] = [heap[i], heap[sm]]; i = sm;
       }
     }
     return top;
   };
-  const m0 = 1n << BigInt(start);
-  best.set(key(m0, start), 0);
-  push(heur(m0, start), 0, m0, start);
   let explored = 0;
   const DIRS = [[0, 1, 'up'], [1, 0, 'right'], [0, -1, 'down'], [-1, 0, 'left']];
   while (heap.length) {
-    const [f, c, mask, tip] = pop();
+    const node = pop();
+    const [f, g, pathStr, mask, grows, sunMask, aphidsStr] = node;
     explored++;
-    if (best.get(key(mask, tip)) < c) continue;
+    if (best.get(keyOf(node)) < g) continue;
+    const tip = pathStr.charCodeAt(pathStr.length - 1);
     if (hooks.every((h) => (mask >> BigInt(h)) & 1n)) {
-      const dirs = [];
-      let k = key(mask, tip);
+      const acts = [];
+      let k = keyOf(node);
       while (parent.has(k)) {
-        const [pk, dir] = parent.get(k);
-        dirs.push(dir); k = pk;
+        const [pk, a] = parent.get(k);
+        acts.push(a); k = pk;
       }
-      return { par: c, explored, dirs: dirs.reverse() };
+      return { par: g, explored, dirs: acts.reverse() };
     }
-    const [x, y] = xy(tip);
+    if (f > cap) continue;
+    const tx = tip % level.w, ty = Math.floor(tip / level.w);
+    const shadeCols = rules.shade
+      ? Math.min(level.w, Math.floor(grows / level.shadeEvery)) : 0;
+    const aphids = aphidsStr ? aphidsStr.split(',').map(Number) : [];
+    const succ = [];
     for (const [dx, dy, dir] of DIRS) {
-      const nx = x + dx, ny = y + dy;
+      const nx = tx + dx, ny = ty + dy;
       if (nx < 0 || ny < 0 || nx >= level.w || ny >= level.h) continue;
       const ni = idx(nx, ny);
       if (blocked.has(ni) || ((mask >> BigInt(ni)) & 1n)) continue;
-      const nm = mask | (1n << BigInt(ni));
-      const nc = c + 1 - (suns.has(ni) ? 2 : 0);
-      const k = key(nm, ni);
-      if (best.get(k) === undefined || nc < best.get(k)) {
-        best.set(k, nc);
-        parent.set(k, [key(mask, tip), dir]);
-        push(nc + heur(nm, ni), nc, nm, ni);
+      let ng = g + (rules.shade && nx < shadeCols ? 2 : 1);
+      let nSun = sunMask;
+      const si = suns.indexOf(ni);
+      if (si >= 0 && !(nSun & (1 << si))) { nSun |= (1 << si); ng -= 2; }
+      const nGrows = grows + 1;
+      let nPath = pathStr + String.fromCharCode(ni);
+      let nMask = mask | (1n << BigInt(ni));
+      let nAphids = aphids;
+      if (rules.aphids) {
+        nAphids = [...aphids];
+        if (seeds.has(ni)) nAphids.push(nPath.length - 1);
+        if (nGrows % level.aphidEvery === 0 && nAphids.length) {
+          const survivors = [];
+          for (const a of nAphids) {
+            const na = a + 1;
+            if (na >= nPath.length - 1) {
+              const cut = nPath.charCodeAt(nPath.length - 1);
+              nPath = nPath.slice(0, -1);
+              nMask &= ~(1n << BigInt(cut));
+            } else survivors.push(na);
+          }
+          nAphids = survivors.filter((a) => a < nPath.length - 1);
+          if (nPath.length === 0) continue;
+        }
+      }
+      succ.push([[0, ng, nPath, nMask, nGrows, nSun, nAphids.join(',')], dir]);
+    }
+    if (rules.pruning && pathStr.length > 1) {
+      const nPath = pathStr.slice(0, -1);
+      const nMask = mask & ~(1n << BigInt(tip));
+      const nAphids = aphids.filter((a) => a < nPath.length);
+      succ.push([[0, g + 1, nPath, nMask, grows, sunMask, nAphids.join(',')], 'prune']);
+    }
+    for (const [ns, act] of succ) {
+      const k = keyOf(ns);
+      if (best.get(k) === undefined || ns[1] < best.get(k)) {
+        const h = heur(ns[3], ns[2].charCodeAt(ns[2].length - 1), ns[5]);
+        if (ns[1] + h > cap) continue;
+        ns[0] = ns[1] + h;
+        best.set(k, ns[1]);
+        parent.set(k, [keyOf(node), act]);
+        push(ns);
       }
     }
   }
@@ -141,7 +199,9 @@ export function solve(level) {
 function replay(level, dirs, rules) {
   let s = createState(level.n);
   for (const d of dirs) {
-    const r = applyAction(s, { type: 'grow', dir: d }, rules);
+    const r = d === 'prune'
+      ? applyAction(s, { type: 'prune' }, rules)
+      : applyAction(s, { type: 'grow', dir: d }, rules);
     if (!r.ok) return { state: s, ok: false, denial: r.denial };
     s = r.state;
   }
@@ -228,17 +288,15 @@ for (const level of LEVELS) {
     ` greedy ${greedy.reason} at ${greedy.moves} random ${pct.toFixed(2)}%`);
 }
 
-// Depth ablation: Wall I solver line with shade bound must cost
-// strictly more water than sealed (the system bites).
-{
-  const level = LEVELS[0];
-  const sol = solve(level);
-  const sealed = replay(level, sol.dirs, {});
-  const bound = replay(level, sol.dirs, { shade: true });
-  check('shade bound bites on Wall I solver line',
-    bound.state.moves > sealed.state.moves,
-    `sealed ${sealed.state.moves} bound ${bound.state.moves} status ${bound.state.status}`);
-  console.log(`  ablation wall I shade: sealed ${sealed.state.moves} -> bound ${bound.state.moves}`);
+// Depth ablation: bound par strictly above sealed par on
+// every wall where a depth system binds (VII-XII).
+for (const level of LEVELS.slice(6)) {
+  const sealed = solve(level,
+    { shade: false, aphids: false, pruning: false }, level.par);
+  check(`wall ${level.n} bound par ${level.par} strictly above sealed ${sealed.par}`,
+    sealed.par !== null && level.par > sealed.par,
+    `sealed ${sealed.par} bound ${level.par}`);
+  console.log(`  ablation wall ${level.n}: sealed ${sealed.par} -> bound ${level.par}`);
 }
 
 console.log(`bot: ${passed} passed, ${failed} failed`);

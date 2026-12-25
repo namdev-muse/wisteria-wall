@@ -1,4 +1,4 @@
-// The Wisteria Wall v0.3.0 — screenshot capture for README /
+// The Wisteria Wall v0.4.0 — screenshot capture for README /
 // scorecard evidence: menu, each wall mid-play, win, lost, and
 // the size sweep. Run after render-check (it reuses the harness).
 import path from 'node:path';
@@ -45,24 +45,25 @@ try {
   for (const k of ['d', 'w', 'w', 'w', 'w', 'a', 'w', 'w', 'd', 'd', 'd', 'd']) await press(k);
   await game.shot(path.join(SHOTS, 'wall6-mid-1280x720.png'));
 
-  // Walls VII-XII mid-play along their solver lines.
+  // Walls VII-XII mid-play along their bound solver lines
+  // (shade wash / aphids visible where bound).
   await game.goto('?level=7&unlock=1');
-  for (const k of ['w','w','w','w','w','w','d','d','d','d','d','s','s','d']) await press(k);
+  for (const k of ['w','w','w','w','w','w','d','d','d','d','d','s','s','d','s','s','a']) await press(k);
   await game.shot(path.join(SHOTS, 'wall7-1280x720.png'));
   await game.goto('?level=8&unlock=1');
-  for (const k of ['d','d','w','a','w','a','w','w','w','a','w','w']) await press(k);
+  for (const k of ['d','d','w','w','a','w','w','w','a','w','d','d','s','s','s','d','d','d']) await press(k);
   await game.shot(path.join(SHOTS, 'wall8-1280x720.png'));
   await game.goto('?level=9&unlock=1');
-  for (const k of ['d','d','d','d','d','d','d','d','d','w','a','w','a','a']) await press(k);
+  for (const k of ['d','d','d','d','d','d','d','d','d','w','a','a','a','a','w','w','w']) await press(k);
   await game.shot(path.join(SHOTS, 'wall9-1280x720.png'));
   await game.goto('?level=10&unlock=1');
-  for (const k of ['w','w','w','w','w','w','d','d','d','d','d','s','a','s']) await press(k);
+  for (const k of ['w','w','w','w','w','w','d','d','d','d','d','s','a','s','s']) await press(k);
   await game.shot(path.join(SHOTS, 'wall10-1280x720.png'));
   await game.goto('?level=11&unlock=1');
-  for (const k of ['w','d','w','d','a','w','a','w','w','w','d','d']) await press(k);
+  for (const k of ['d','w','d','w','a','w','a','w','w','w','d','d','d']) await press(k);
   await game.shot(path.join(SHOTS, 'wall11-1280x720.png'));
   await game.goto('?level=12&unlock=1');
-  for (const k of ['w','w','w','w','w','w','d','d','d','d','d','d','d','d','d','d','s','a','s']) await press(k);
+  for (const k of ['w','w','w','w','w','w','d','d','d','d','d','s','s','a','s','s']) await press(k);
   await game.shot(path.join(SHOTS, 'wall12-mid-1280x720.png'));
 
   // Lost state on Wall III by waiting out the water.

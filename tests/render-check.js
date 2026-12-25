@@ -1,4 +1,4 @@
-// The Wisteria Wall v0.3.0 — headless render check: garden-label
+// The Wisteria Wall v0.4.0 — headless render check: garden-label
 // menu over the live wall, keyboard playthrough of Wall I at par,
 // named denials, pause/settings wiring, deep links, lost state,
 // size sweep (1280x720 / 2560x1080 / 1080x2340) with screenshots
@@ -27,12 +27,13 @@ const press = async (k, ms = 190) => {
 try {
   await game.goto('?unlock=1');
   let s = await state();
-  check('hook reports version 0.3.0', s.version === '0.3.0', s.version);
+  check('hook reports version 0.4.0', s.version === '0.4.0', s.version);
   check('menu first', s.screen === 'menu', s.screen);
   check('menu title visible', await page.locator('.title').isVisible());
   check('twelve wall cards', await page.locator('.wall-card').count() === 12);
-  check('sealed rule chips on menu',
-    await page.locator('#menu-chips .chip.sealed').count() === 3);
+  check('live rule chips on menu (unsealed at M4)',
+    await page.locator('#menu-chips .chip.live').count() === 3 &&
+    await page.locator('#menu-chips .chip.sealed').count() === 0);
   await page.waitForTimeout(700);
   await shotCheck(game, path.join(SHOTS, 'menu-1280x720.png'));
 
@@ -135,20 +136,73 @@ try {
     (await page.locator('#next-btn').textContent()).includes('Next wall'),
     s.screen);
 
-  // Deep link to Wall XII; solver line to a par win (hardest).
-  // UUUUUU RRRRRRRRRR D L D L DDD LLL D RRRRR U L UU R.
+  // Deep link to Wall VII; shade bound, solver line wins at
+  // bound par 27. UUUUUU RRRRR DD R DD L DD RRRR U L UU R.
+  await game.goto('?level=7&unlock=1');
+  s = await state();
+  check('deep link starts Wall VII, shade live, two chips sealed',
+    s.screen === 'play' && s.level === 7 && s.liveChips === 1 &&
+    s.sealedChips === 2 && s.rules.shade && !s.rules.aphids,
+    JSON.stringify(s));
+  for (const k of ['w','w','w','w','w','w','d','d','d','d','d']) await press(k);
+  s = await state();
+  check('wall VII shade has taken columns mid-line',
+    s.shadeCols >= 2 && s.hooks === 2, JSON.stringify(s));
+  await shotCheck(game, path.join(SHOTS, 'wall7-1280x720.png'));
+  for (const k of ['s','s','d','s','s','a','s','s','d','d','d','d',
+    'w','a','w','w','d']) await press(k);
+  s = await state();
+  check('wall VII won at bound par 27', s.status === 'won' && s.moves === 27,
+    JSON.stringify(s));
+
+  // Deep link to Wall VIII; aphid attaches at the bridge mouth.
+  await game.goto('?level=8&unlock=1');
+  s = await state();
+  check('wall VIII aphids live, shade+pruning sealed',
+    s.level === 8 && s.rules.aphids && s.liveChips === 1 &&
+    s.sealedChips === 2, JSON.stringify(s));
+  for (const k of ['d','d','w','w','a','w','w','w','a','w','d','d',
+    's','s','s','d']) await press(k);
+  s = await state();
+  check('wall VIII aphid attached on the vine',
+    s.aphids === 1 && /Aphids attach/.test(s.readout), JSON.stringify(s));
+  await shotCheck(game, path.join(SHOTS, 'wall8-1280x720.png'));
+
+  // Deep link to Wall IX; pruning bound, snip retreats the tip.
+  await game.goto('?level=9&unlock=1');
+  s = await state();
+  check('wall IX shade+pruning live, aphids sealed',
+    s.level === 9 && s.rules.shade && s.rules.pruning &&
+    s.liveChips === 2 && s.sealedChips === 1, JSON.stringify(s));
+  for (const k of ['d','d','d']) await press(k);
+  await press('x');
+  s = await state();
+  // 3 grows (sun at (2,0) refunds 2) + 1 prune = 2 water.
+  check('wall IX prune retreats tip for 1 water',
+    s.pathLength === 3 && s.moves === 2 && /Snip/.test(s.readout),
+    JSON.stringify(s));
+  for (const k of ['d','d','d','d','d','d','d','w','a','w','a']) await press(k);
+  await shotCheck(game, path.join(SHOTS, 'wall9-1280x720.png'));
+
+  // Deep link to Wall XII; all three bound, solver line wins
+  // at bound par 39 (hardest combined wall).
+  // UUUUUU RRRRR DD L DDD R D RRRRR U L U L UUUU RR D L DD R.
   await game.goto('?level=12&unlock=1');
   s = await state();
-  check('deep link starts Wall XII', s.screen === 'play' && s.level === 12, JSON.stringify(s));
+  check('deep link starts Wall XII, all rules live',
+    s.screen === 'play' && s.level === 12 && s.liveChips === 3 &&
+    s.sealedChips === 0, JSON.stringify(s));
   await shotCheck(game, path.join(SHOTS, 'wall12-1280x720.png'));
-  for (const k of ['w','w','w','w','w','w','d','d','d','d','d','d','d','d','d','d']) await press(k);
+  for (const k of ['w','w','w','w','w','w','d','d','d','d','d']) await press(k);
   s = await state();
-  check('wall XII top hooks touched on solver line', s.hooks === 3, JSON.stringify(s));
+  check('wall XII top hooks + shade columns mid-line',
+    s.hooks === 2 && s.shadeCols >= 2, JSON.stringify(s));
   await shotCheck(game, path.join(SHOTS, 'wall12-mid-1280x720.png'));
-  for (const k of ['s','a','s','a','s','s','s','a','a','a','s',
-    'd','d','d','d','d','w','a','w','w','d']) await press(k);
+  for (const k of ['s','s','a','s','s','s','d','s','d','d','d','d','d',
+    'w','a','w','a','w','w','w','w','d','d','s','a','s','s','d']) await press(k);
   s = await state();
-  check('wall XII won at par 35', s.status === 'won' && s.moves === 35, JSON.stringify(s));
+  check('wall XII won at bound par 39', s.status === 'won' && s.moves === 39,
+    JSON.stringify(s));
   await page.waitForTimeout(1100);
   s = await state();
   check('wall XII win overlay, next becomes garden labels, no duplicate',
@@ -157,13 +211,6 @@ try {
     !(await page.locator('#win-menu-btn').isVisible()),
     s.screen);
   await shotCheck(game, path.join(SHOTS, 'win12-1280x720.png'));
-
-  // Middle wall IX opening along its solver line.
-  await game.goto('?level=9&unlock=1');
-  s = await state();
-  check('deep link starts Wall IX', s.screen === 'play' && s.level === 9, JSON.stringify(s));
-  for (const k of ['d','d','d','d','d','d','d','d','d','w','a','w']) await press(k);
-  await shotCheck(game, path.join(SHOTS, 'wall9-1280x720.png'));
 
   // Walls IV and V openings.
   await game.goto('?level=4&unlock=1');
