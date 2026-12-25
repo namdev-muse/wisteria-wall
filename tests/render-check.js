@@ -1,4 +1,4 @@
-// The Wisteria Wall v0.2.0 — headless render check: garden-label
+// The Wisteria Wall v0.3.0 — headless render check: garden-label
 // menu over the live wall, keyboard playthrough of Wall I at par,
 // named denials, pause/settings wiring, deep links, lost state,
 // size sweep (1280x720 / 2560x1080 / 1080x2340) with screenshots
@@ -27,10 +27,10 @@ const press = async (k, ms = 190) => {
 try {
   await game.goto('?unlock=1');
   let s = await state();
-  check('hook reports version 0.2.0', s.version === '0.2.0', s.version);
+  check('hook reports version 0.3.0', s.version === '0.3.0', s.version);
   check('menu first', s.screen === 'menu', s.screen);
   check('menu title visible', await page.locator('.title').isVisible());
-  check('six wall cards', await page.locator('.wall-card').count() === 6);
+  check('twelve wall cards', await page.locator('.wall-card').count() === 12);
   check('sealed rule chips on menu',
     await page.locator('#menu-chips .chip.sealed').count() === 3);
   await page.waitForTimeout(700);
@@ -130,10 +130,40 @@ try {
   check('wall VI won at par 32', s.status === 'won' && s.moves === 32, JSON.stringify(s));
   await page.waitForTimeout(1100);
   s = await state();
-  check('wall VI win overlay, next becomes garden labels',
+  check('wall VI win overlay, next is Wall VII',
     s.screen === 'win' &&
-    (await page.locator('#next-btn').textContent()).includes('Garden labels'),
+    (await page.locator('#next-btn').textContent()).includes('Next wall'),
     s.screen);
+
+  // Deep link to Wall XII; solver line to a par win (hardest).
+  // UUUUUU RRRRRRRRRR D L D L DDD LLL D RRRRR U L UU R.
+  await game.goto('?level=12&unlock=1');
+  s = await state();
+  check('deep link starts Wall XII', s.screen === 'play' && s.level === 12, JSON.stringify(s));
+  await shotCheck(game, path.join(SHOTS, 'wall12-1280x720.png'));
+  for (const k of ['w','w','w','w','w','w','d','d','d','d','d','d','d','d','d','d']) await press(k);
+  s = await state();
+  check('wall XII top hooks touched on solver line', s.hooks === 3, JSON.stringify(s));
+  await shotCheck(game, path.join(SHOTS, 'wall12-mid-1280x720.png'));
+  for (const k of ['s','a','s','a','s','s','s','a','a','a','s',
+    'd','d','d','d','d','w','a','w','w','d']) await press(k);
+  s = await state();
+  check('wall XII won at par 35', s.status === 'won' && s.moves === 35, JSON.stringify(s));
+  await page.waitForTimeout(1100);
+  s = await state();
+  check('wall XII win overlay, next becomes garden labels, no duplicate',
+    s.screen === 'win' &&
+    (await page.locator('#next-btn').textContent()).includes('Garden labels') &&
+    !(await page.locator('#win-menu-btn').isVisible()),
+    s.screen);
+  await shotCheck(game, path.join(SHOTS, 'win12-1280x720.png'));
+
+  // Middle wall IX opening along its solver line.
+  await game.goto('?level=9&unlock=1');
+  s = await state();
+  check('deep link starts Wall IX', s.screen === 'play' && s.level === 9, JSON.stringify(s));
+  for (const k of ['d','d','d','d','d','d','d','d','d','w','a','w']) await press(k);
+  await shotCheck(game, path.join(SHOTS, 'wall9-1280x720.png'));
 
   // Walls IV and V openings.
   await game.goto('?level=4&unlock=1');
@@ -145,9 +175,9 @@ try {
 
   // Size sweep.
   await page.setViewportSize({ width: 2560, height: 1080 });
-  await game.goto('?level=6&unlock=1');
+  await game.goto('?level=12&unlock=1');
   await page.waitForTimeout(600);
-  await shotCheck(game, path.join(SHOTS, 'wall6-2560x1080.png'));
+  await shotCheck(game, path.join(SHOTS, 'wall12-2560x1080.png'));
   await page.setViewportSize({ width: 1080, height: 2340 });
   await game.goto('?unlock=1');
   await page.waitForTimeout(600);

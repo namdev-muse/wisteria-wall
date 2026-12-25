@@ -1,4 +1,4 @@
-// The Wisteria Wall v0.2.0 — screenshot capture for README /
+// The Wisteria Wall v0.3.0 — screenshot capture for README /
 // scorecard evidence: menu, each wall mid-play, win, lost, and
 // the size sweep. Run after render-check (it reuses the harness).
 import path from 'node:path';
@@ -45,16 +45,37 @@ try {
   for (const k of ['d', 'w', 'w', 'w', 'w', 'a', 'w', 'w', 'd', 'd', 'd', 'd']) await press(k);
   await game.shot(path.join(SHOTS, 'wall6-mid-1280x720.png'));
 
+  // Walls VII-XII mid-play along their solver lines.
+  await game.goto('?level=7&unlock=1');
+  for (const k of ['w','w','w','w','w','w','d','d','d','d','d','s','s','d']) await press(k);
+  await game.shot(path.join(SHOTS, 'wall7-1280x720.png'));
+  await game.goto('?level=8&unlock=1');
+  for (const k of ['d','d','w','a','w','a','w','w','w','a','w','w']) await press(k);
+  await game.shot(path.join(SHOTS, 'wall8-1280x720.png'));
+  await game.goto('?level=9&unlock=1');
+  for (const k of ['d','d','d','d','d','d','d','d','d','w','a','w','a','a']) await press(k);
+  await game.shot(path.join(SHOTS, 'wall9-1280x720.png'));
+  await game.goto('?level=10&unlock=1');
+  for (const k of ['w','w','w','w','w','w','d','d','d','d','d','s','a','s']) await press(k);
+  await game.shot(path.join(SHOTS, 'wall10-1280x720.png'));
+  await game.goto('?level=11&unlock=1');
+  for (const k of ['w','d','w','d','a','w','a','w','w','w','d','d']) await press(k);
+  await game.shot(path.join(SHOTS, 'wall11-1280x720.png'));
+  await game.goto('?level=12&unlock=1');
+  for (const k of ['w','w','w','w','w','w','d','d','d','d','d','d','d','d','d','d','s','a','s']) await press(k);
+  await game.shot(path.join(SHOTS, 'wall12-mid-1280x720.png'));
+
   // Lost state on Wall III by waiting out the water.
-  for (let i = 0; i < 20; i++) await press('.', 60);
+  await game.goto('?level=3&unlock=1');
+  for (let i = 0; i < 26; i++) await press('.', 60);
   await page.waitForTimeout(1100);
   await game.shot(path.join(SHOTS, 'lost-1280x720.png'));
 
   // Size sweep.
   await page.setViewportSize({ width: 2560, height: 1080 });
-  await game.goto('?level=6&unlock=1');
+  await game.goto('?level=12&unlock=1');
   await page.waitForTimeout(600);
-  await game.shot(path.join(SHOTS, 'wall6-2560x1080.png'));
+  await game.shot(path.join(SHOTS, 'wall12-2560x1080.png'));
   await page.setViewportSize({ width: 1080, height: 2340 });
   await game.goto('?unlock=1');
   await page.waitForTimeout(600);

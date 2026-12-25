@@ -1,4 +1,4 @@
-// The Wisteria Wall v0.2.0 — bot harness: A* solver certifies
+// The Wisteria Wall v0.3.0 — bot harness: A* solver certifies
 // par for every wall; seeded random, greedy-nearest-hook and
 // no-input bots must fail. Depth ablation: binding shade on
 // Wall I's solver line costs strictly more than sealed.

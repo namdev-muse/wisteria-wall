@@ -1,4 +1,4 @@
-// The Wisteria Wall v0.2.0 — smoke tests for the pure sim:
+// The Wisteria Wall v0.3.0 — smoke tests for the pure sim:
 // grow / hook / sun / named free denials / ranks / wait-lose,
 // and the three depth systems bound and sealed.
 import {
@@ -18,8 +18,8 @@ const play = (s, dirs, rules) => {
   return r;
 };
 
-check('version 0.2.0', VERSION === '0.2.0', VERSION);
-check('six walls at M2', LEVELS.length === 6);
+check('version 0.3.0', VERSION === '0.3.0', VERSION);
+check('twelve walls at M3', LEVELS.length === 12);
 for (const l of LEVELS) {
   check(`wall ${l.n} budget is par+6`, l.budget === l.par + 6, `${l.par}/${l.budget}`);
   check(`wall ${l.n} depth systems sealed`,
@@ -207,6 +207,41 @@ for (const l of LEVELS) {
     direct.ok && loop.ok && loop.state.moves > direct.state.moves &&
     loop.state.sunUsed.includes('5,3'),
     `direct ${direct.state.moves} loop ${loop.state.moves}`);
+}
+
+// M3 geometry: VII east pocket, VIII bridge mouths seeded,
+// IX hedge bridge + corner pocket, X chambers, XII pocket.
+{
+  const guard = (l, x, y) => l.blocked.some((b) => b.x === x && b.y === y);
+  check('wall VII east pocket guarded north and south',
+    guard(levelByN(7), 9, 2) && guard(levelByN(7), 9, 4));
+  const viii = levelByN(8);
+  check('wall VIII aphid seeds on both bridge mouths',
+    viii.aphidSeeds.some(([x, y]) => x === 3 && y === 3) &&
+    viii.aphidSeeds.some(([x, y]) => x === 5 && y === 3));
+  check('wall IX hedge bars all but bridge and west edge',
+    guard(levelByN(9), 4, 3) && guard(levelByN(9), 6, 3) &&
+    !guard(levelByN(9), 5, 3) && !guard(levelByN(9), 0, 3));
+  check('wall IX corner pocket guarded',
+    guard(levelByN(9), 9, 6) && guard(levelByN(9), 9, 4));
+  check('wall X hedges leave top and bottom mouths only',
+    guard(levelByN(10), 3, 3) && guard(levelByN(10), 7, 3) &&
+    !guard(levelByN(10), 3, 6) && !guard(levelByN(10), 3, 0) &&
+    !guard(levelByN(10), 7, 6) && !guard(levelByN(10), 7, 0));
+  check('wall XII east pocket guarded north and south',
+    guard(levelByN(12), 10, 2) && guard(levelByN(12), 10, 4));
+  // Bound-line feasibility for M4: VII solver-shaped west-first
+  // line under shade costs more than sealed but stays in budget.
+  const line = ['up','up','up','up','up','up','right','right','right',
+    'right','right','down','down','right','down','down','left','down',
+    'down','right','right','right','right','up','left','up','up','right'];
+  const sealed = play(createState(7), line);
+  const bound = play(createState(7), line, { shade: true });
+  check('wall VII shade bound bites but wins within budget',
+    sealed.state.status === 'won' && bound.state.status === 'won' &&
+    bound.state.moves > sealed.state.moves &&
+    bound.state.moves <= levelByN(7).budget,
+    `sealed ${sealed.state.moves} bound ${bound.state.moves}`);
 }
 
 console.log(`smoke: ${passed} passed, ${failed} failed`);
