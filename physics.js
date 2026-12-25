@@ -1,8 +1,8 @@
-// The Wisteria Wall v0.1.0 — pure deterministic sim.
+// The Wisteria Wall v0.2.0 — pure deterministic sim.
 // No DOM, no randomness: tendril growth, blossom hooks, sun
 // patches, named denials and ranks live here; the browser only
 // animates them.
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 // One verb: GROW. A wisteria tendril tip grows one trellis cell
 // per tap (WASD / arrows, or click a neighbouring cell). Grown
@@ -80,6 +80,45 @@ export const LEVELS = [
     par: 20, budget: 26,
     hint: 'One hook sits in a thorn pocket mid-wall. Pass its mouth, loop the whole wall for the corner hooks, and grow into the pocket last of all.',
     sky: [0x4a568c, 0xe8a878], fog: 0xdba888, sun: 0xffc184, sunAt: [-10, 3.2],
+  },
+  {
+    n: 4, name: 'The Side Pocket', place: 'East wall, shutters closing',
+    w: 9, h: 6, root: { x: 0, y: 0 },
+    hooks: [[8, 0], [0, 5], [4, 5], [8, 3]],
+    suns: [[4, 0], [5, 3]],
+    blocked: [T(8, 2), T(8, 4), T(2, 2), T(3, 2), T(6, 2), S(3, 4), S(6, 4)],
+    shadeEvery: 5, aphidEvery: 4, aphidSeeds: [[7, 1], [2, 5]],
+    rules: { shade: false, aphids: false, pruning: false },
+    par: 21, budget: 27,
+    hint: 'The east hook sits in a side pocket between thorns. Loop the wall first — top, then bottom — and slip into the pocket from the north, last of all.',
+    sky: [0x42507f, 0xe09a6e], fog: 0xd29c7c, sun: 0xffb877, sunAt: [-10, 2.8],
+  },
+  {
+    n: 5, name: 'The Two Mouths', place: 'Either side of the thorn hedge',
+    w: 9, h: 7, root: { x: 0, y: 0 },
+    hooks: [[3, 0], [0, 6], [4, 3], [8, 0], [8, 6]],
+    suns: [[2, 0], [6, 1]],
+    blocked: [S(4, 6), S(4, 5), T(4, 4), T(4, 2), T(4, 1), T(4, 0),
+      T(3, 4), T(3, 2), T(5, 4), T(5, 2)],
+    shadeEvery: 5, aphidEvery: 3, aphidSeeds: [[3, 3], [7, 0]],
+    rules: { shade: false, aphids: false, pruning: false },
+    par: 28, budget: 34,
+    hint: 'The middle hook is a bridge with two mouths: cross it once, and only once. Finish the west side of the wall before you grow through.',
+    sky: [0x3a4672, 0xd98a63], fog: 0xc78f70, sun: 0xffab6b, sunAt: [-10, 2.4],
+  },
+  {
+    n: 6, name: 'The Long Wall', place: 'The whole cottage, last light',
+    w: 10, h: 7, root: { x: 0, y: 0 },
+    hooks: [[9, 0], [0, 6], [9, 6], [9, 3], [1, 4]],
+    suns: [[2, 0], [5, 3]],
+    blocked: [T(9, 2), T(9, 4), T(4, 2), T(5, 2), T(6, 2),
+      T(4, 4), T(5, 4), T(6, 4), S(2, 4), S(3, 4), S(2, 5), S(3, 5),
+      S(6, 5), S(7, 5)],
+    shadeEvery: 4, aphidEvery: 3, aphidSeeds: [[8, 1], [4, 6]],
+    rules: { shade: false, aphids: false, pruning: false },
+    par: 32, budget: 38,
+    hint: 'The whole cottage at last light. Save the east pocket for last — and mind the sun patch in the thorn arch: not every patch is worth the climb.',
+    sky: [0x323e66, 0xd07c5c], fog: 0xbb8268, sun: 0xff9e5f, sunAt: [-10, 2.0],
   },
 ];
 

@@ -6,10 +6,10 @@ hook before the water runs out — and save pocket hooks for last,
 because your own vine cannot be crossed.
 
 **Play:** https://namdev-muse.github.io/wisteria-wall/
-*(live once the sprint's first milestone run deploys v0.1.0)*
 
 ![Menu over the live wall](docs/screenshots/menu-1280x720.png)
 ![Wall I mid-grow](docs/screenshots/wall1-mid-1280x720.png)
+![Wall VI, The Long Wall](docs/screenshots/wall6-mid-1280x720.png)
 
 ## How to play
 
@@ -41,15 +41,25 @@ along the grown vine toward the tip and nibble it off) and
 the escape when the vine boxes itself in). Walls X–XII will
 bind all three.
 
-## Walls (v0.1.0)
+## Walls (v0.2.0)
 
 | Wall | Name | Hooks | Par | Water |
 |---|---|---|---|---|
 | I | The First Tendril | 3 | 14 | 20 |
 | II | The Thorn Hedge | 3 | 15 | 21 |
 | III | The Pocket Hook | 4 | 20 | 26 |
+| IV | The Side Pocket | 4 | 21 | 27 |
+| V | The Two Mouths | 5 | 28 | 34 |
+| VI | The Long Wall | 5 | 32 | 38 |
 
-Pars are certified by the BFS solver in `tests/bot.js`;
+Wall IV hides its pocket on the east side, entered from the
+north last of all. Wall V's middle hook is a bridge with two
+mouths — cross once, after finishing the west side, or the
+vine strands the hooks behind you. Wall VI is the whole
+cottage at last light, with a sun patch in a thorn arch that
+costs more water to reach than it refunds.
+
+Pars are certified by the A* solver in `tests/bot.js`;
 seeded random bots clear ≤0.43%, and a greedy
 always-grow-toward-the-nearest-hook bot boxes itself in on
 every wall.
