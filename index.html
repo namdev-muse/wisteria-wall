@@ -6,7 +6,7 @@
 <title>The Wisteria Wall</title>
 <meta name="description" content="A 3D trellis vine-growing puzzle. Grow the wisteria tendril cell by cell across the cottage wall, touch every blossom hook, and mind the pockets — your own vine cannot be crossed.">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=0.4.0">
+<link rel="stylesheet" href="style.css?v=0.5.0">
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
 </script>
@@ -55,10 +55,9 @@
   <section class="board">
     <div class="board-rule"><span class="blossom-mark" aria-hidden="true"></span></div>
     <h1 class="title">The Wisteria Wall</h1>
-    <p class="tagline">Grow the tendril across the cottage trellis,
-    one cell at a time, and touch every blossom hook before the
-    water runs out. Your own vine cannot be crossed — a hook in a
-    pocket is a full stop, so visit it last.</p>
+    <p class="tagline">Grow the tendril across the cottage trellis and
+    touch every blossom hook before the water runs out. Your own vine
+    cannot be crossed — visit pocket hooks last.</p>
     <button id="play-btn" class="grow-btn big"><span>Take up the watering can</span></button>
     <div id="wall-cards"></div>
     <div id="menu-chips">
@@ -143,6 +142,6 @@
   </section>
 </div>
 
-<script type="module" src="game.js?v=0.4.0"></script>
+<script type="module" src="game.js?v=0.5.0"></script>
 </body>
 </html>

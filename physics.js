@@ -1,8 +1,8 @@
-// The Wisteria Wall v0.4.0 — pure deterministic sim.
+// The Wisteria Wall v0.5.0 — pure deterministic sim.
 // No DOM, no randomness: tendril growth, blossom hooks, sun
 // patches, named denials and ranks live here; the browser only
 // animates them.
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 
 // One verb: GROW. A wisteria tendril tip grows one trellis cell
 // per tap (WASD / arrows, or click a neighbouring cell). Grown

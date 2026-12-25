@@ -47,7 +47,7 @@ are certified by an ordered-path A* solver that models shade
 surcharges, aphid spread/nibble and prune actions; every
 bound wall's par sits strictly above its sealed par.
 
-## Walls (v0.4.0)
+## Walls (v0.5.0)
 
 | Wall | Name | Hooks | Par | Water |
 |---|---|---|---|---|

@@ -1,4 +1,4 @@
-// The Wisteria Wall v0.4.0 — 3D trellis vine-growing puzzle.
+// The Wisteria Wall v0.5.0 — 3D trellis vine-growing puzzle.
 // Three.js 0.160.0 via CDN import map. Sim lives in physics.js;
 // this file builds the dusk cottage wall, the plant-tag UI kit,
 // Web Audio SFX and juice, and animates the sim's verdicts.
@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   VERSION, LEVELS, levelByN, createState, applyAction,
   hooksTouched, rankFor, shadeCols,
-} from './physics.js?v=0.4.0';
+} from './physics.js?v=0.5.0';
 
 const params = new URLSearchParams(location.search);
 const unlockAll = params.get('unlock') === '1';
@@ -82,7 +82,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.18;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
@@ -95,7 +95,7 @@ const hemi = new THREE.HemisphereLight(0xcdd8f2, 0x5a4a38, 0.85);
 scene.add(hemi);
 const sunLight = new THREE.DirectionalLight(0xffd9a0, 2.4);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(1024, 1024);
+sunLight.shadow.mapSize.set(1536, 1536);
 sunLight.shadow.camera.left = -9; sunLight.shadow.camera.right = 9;
 sunLight.shadow.camera.top = 10; sunLight.shadow.camera.bottom = -4;
 sunLight.shadow.bias = -0.0004;
@@ -129,6 +129,20 @@ const plasterTex = canvasTexture(512, 512, (g, w, h) => {
     g.fillStyle = hash(i + 4000) > 0.5 ? 'rgba(196,164,116,.35)' : 'rgba(250,238,210,.4)';
     g.fillRect(x, y, 2.4, 2.4);
   }
+  for (let i = 0; i < 46; i++) { // soft weather stains + warm patches
+    const x = hash(i + 700) * w, y = hash(i + 800) * h, r = 30 + hash(i + 900) * 110;
+    const rg = g.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, hash(i) > 0.5 ? 'rgba(190,150,100,.20)' : 'rgba(255,244,214,.22)');
+    rg.addColorStop(1, 'rgba(190,150,100,0)');
+    g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
+  g.strokeStyle = 'rgba(140,110,74,.35)'; g.lineWidth = 1.2;
+  for (let i = 0; i < 14; i++) { // hairline cracks
+    let x = hash(i + 1100) * w, y = hash(i + 1200) * h;
+    g.beginPath(); g.moveTo(x, y);
+    for (let k = 0; k < 5; k++) { x += (hash(i * 7 + k) - 0.5) * 36; y += 14 + hash(i + k) * 22; g.lineTo(x, y); }
+    g.stroke();
+  }
   g.strokeStyle = 'rgba(170,138,96,.28)'; g.lineWidth = 2;
   for (let y = 0; y <= h; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
   for (let r = 0; r < h / 64; r++) {
@@ -158,6 +172,17 @@ const grassTex = canvasTexture(512, 512, (g, w, h) => {
     g.lineWidth = 1.4;
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + (hash(i + 6) - 0.5) * 5, y - 4 - hash(i + 8) * 6); g.stroke();
   }
+  for (let i = 0; i < 60; i++) { // mossy patches
+    const x = hash(i + 41000) * w, y = hash(i + 42000) * h, r = 18 + hash(i + 43000) * 60;
+    const rg = g.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, hash(i) > 0.5 ? 'rgba(96,138,66,.35)' : 'rgba(30,52,30,.4)');
+    rg.addColorStop(1, 'rgba(30,52,30,0)');
+    g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
+  for (let i = 0; i < 260; i++) { // tiny lawn flowers
+    g.fillStyle = ['rgba(240,230,200,.85)','rgba(190,160,230,.85)','rgba(240,200,120,.85)'][i % 3];
+    g.beginPath(); g.arc(hash(i + 44000) * w, hash(i + 45000) * h, 1.8, 0, 7); g.fill();
+  }
 });
 grassTex.repeat.set(7, 4);
 const stoneTex = canvasTexture(256, 256, (g, w, h) => {
@@ -171,39 +196,58 @@ const stoneTex = canvasTexture(256, 256, (g, w, h) => {
   g.strokeRect(4, h / 2 + 2, w / 2 - 6, h / 2 - 6); g.strokeRect(w / 2 + 2, h / 2 + 2, w / 2 - 6, h / 2 - 6);
 });
 
+const roofTex = canvasTexture(256, 256, (g, w, h) => {
+  g.fillStyle = '#a85a3c'; g.fillRect(0, 0, w, h);
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
+    g.fillStyle = `rgba(${140 + hash(r * 9 + c) * 60},${66 + hash(r + c * 7) * 30},40,.55)`;
+    g.beginPath(); g.arc(c * 44 + 22, r * 44 + 40, 21, Math.PI, 0); g.fill();
+    g.strokeStyle = 'rgba(90,44,28,.6)'; g.lineWidth = 2.5;
+    g.beginPath(); g.arc(c * 44 + 22, r * 44 + 40, 21, Math.PI, 0); g.stroke();
+  }
+  for (let i = 0; i < 1600; i++) {
+    g.fillStyle = hash(i + 51000) > 0.5 ? 'rgba(255,210,170,.18)' : 'rgba(80,40,26,.22)';
+    g.fillRect(hash(i) * w, hash(i + 52000) * h, 2.4, 2.4);
+  }
+});
+roofTex.repeat.set(4, 1.4);
+
 // ---------- shared materials / geometries ----------
 const MAT = {
   plaster: new THREE.MeshStandardMaterial({ map: plasterTex, roughness: 0.94 }),
   wood: new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.85 }),
   woodDark: new THREE.MeshStandardMaterial({ color: 0x5d4026, roughness: 0.9 }),
-  trellis: new THREE.MeshStandardMaterial({ color: 0x8a6844, roughness: 0.85 }),
-  terra: new THREE.MeshStandardMaterial({ color: 0xa85a3c, roughness: 0.9 }),
+  trellis: new THREE.MeshStandardMaterial({ map: woodTex, color: 0xc7a071, roughness: 0.85 }),
+  terra: new THREE.MeshStandardMaterial({ map: roofTex, roughness: 0.9 }),
   terraDark: new THREE.MeshStandardMaterial({ color: 0x8c4630, roughness: 0.92 }),
-  shutter: new THREE.MeshStandardMaterial({ color: 0x3f6b62, roughness: 0.8 }),
-  shutterDark: new THREE.MeshStandardMaterial({ color: 0x2f5249, roughness: 0.85 }),
+  shutter: new THREE.MeshStandardMaterial({ color: 0x4d8474, roughness: 0.75 }),
+  shutterDark: new THREE.MeshStandardMaterial({ color: 0x38655a, roughness: 0.8 }),
   windowGlow: new THREE.MeshStandardMaterial({ color: 0xffc06a, emissive: 0xff9a3c, emissiveIntensity: 1.5 }),
   stone: new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.95 }),
   soil: new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 1 }),
   grass: new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1 }),
   vine: new THREE.MeshStandardMaterial({ color: 0x5d7a3a, roughness: 0.8 }),
   vineOld: new THREE.MeshStandardMaterial({ color: 0x6b5a38, roughness: 0.9 }),
-  leaf: new THREE.MeshStandardMaterial({ color: 0x5f8f42, roughness: 0.75 }),
+  leaf: new THREE.MeshStandardMaterial({ color: 0x568c3e, roughness: 0.7 }),
   leafLight: new THREE.MeshStandardMaterial({ color: 0x7fae54, roughness: 0.75 }),
-  thorn: new THREE.MeshStandardMaterial({ color: 0x40301f, roughness: 0.95 }),
+  thorn: new THREE.MeshStandardMaterial({ color: 0x5a3b26, roughness: 0.95 }),
+  thornTip: new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.6 }),
+  berry: new THREE.MeshStandardMaterial({ color: 0xa83240, roughness: 0.45 }),
+  hookHalo: new THREE.MeshStandardMaterial({ color: 0x46306e, roughness: 0.9, transparent: true, opacity: 0.34 }),
   thornLeaf: new THREE.MeshStandardMaterial({ color: 0x2f4a2c, roughness: 0.9 }),
-  brass: new THREE.MeshStandardMaterial({ color: 0xc9a24d, roughness: 0.35, metalness: 0.75 }),
+  brass: new THREE.MeshStandardMaterial({ color: 0xd9b25e, emissive: 0x6b4d12, emissiveIntensity: 0.35, roughness: 0.3, metalness: 0.8 }),
   sunPatch: new THREE.MeshStandardMaterial({ color: 0xf2b84b, emissive: 0xd98a1e, emissiveIntensity: 0.85, roughness: 0.6 }),
   sunSpent: new THREE.MeshStandardMaterial({ color: 0xb99a62, emissive: 0x6b5322, emissiveIntensity: 0.25, roughness: 0.8 }),
-  aphid: new THREE.MeshStandardMaterial({ color: 0x86b04c, roughness: 0.6 }),
+  aphid: new THREE.MeshStandardMaterial({ color: 0x9cc24e, emissive: 0x2c4a10, emissiveIntensity: 0.35, roughness: 0.55 }),
   lavender: new THREE.MeshStandardMaterial({ color: 0x7a62b8, roughness: 0.8 }),
   rock: new THREE.MeshStandardMaterial({ color: 0x8d8578, roughness: 0.95, flatShading: true }),
   silhouette: new THREE.MeshStandardMaterial({ color: 0x3c3a5e, roughness: 1 }),
   treeDark: new THREE.MeshStandardMaterial({ color: 0x2e4a30, roughness: 1, flatShading: true }),
 };
 const BLOSSOM_MATS = [0x9a7fc4, 0x8465b4, 0xb198d8, 0x7556a4].map((c) =>
-  new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 }));
+  new THREE.MeshStandardMaterial({ color: c, emissive: 0x2c1e4e, emissiveIntensity: 0.28, roughness: 0.65 }));
 const BLOSSOM_DIM = new THREE.MeshStandardMaterial({
-  color: 0x8d84a4, roughness: 0.85, transparent: true, opacity: 0.55,
+  color: 0xa58ac8, emissive: 0x3d2a63, emissiveIntensity: 0.4,
+  roughness: 0.8, transparent: true, opacity: 0.88,
 });
 
 // ---------- level scene ----------
@@ -294,6 +338,36 @@ function buildLevel(level) {
   }));
   glow.position.copy(sunDisc.position); glow.position.z -= 0.1;
   levelGroup.add(glow);
+  // Dusk stars + drifting cloud silhouettes.
+  const starGeo = new THREE.BufferGeometry();
+  const starPos = new Float32Array(180 * 3);
+  for (let i = 0; i < 180; i++) {
+    starPos[i * 3] = (hash(i + 61000) - 0.5) * 56;
+    starPos[i * 3 + 1] = 4.5 + hash(i + 62000) * 11;
+    starPos[i * 3 + 2] = -18.5;
+  }
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  disposables.push(starGeo);
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({
+    color: 0xfff2d8, size: 0.09, transparent: true, opacity: 0.8, fog: false,
+  }));
+  disposables.push(stars.material);
+  levelGroup.add(stars);
+  const cloudMat = new THREE.MeshBasicMaterial({ color: 0x2e2a52, transparent: true, opacity: 0.34, fog: false });
+  disposables.push(cloudMat);
+  for (let i = 0; i < 7; i++) {
+    const cg = new THREE.Group();
+    for (let k = 0; k < 4; k++) {
+      const cGeo = new THREE.SphereGeometry(0.7 + hash(i * 5 + k) * 0.8, 10, 8);
+      disposables.push(cGeo);
+      const puff = new THREE.Mesh(cGeo, cloudMat);
+      puff.position.set(k * 1.1 - 1.6, (hash(i + k * 3) - 0.5) * 0.4, 0);
+      puff.scale.y = 0.42;
+      cg.add(puff);
+    }
+    cg.position.set((hash(i + 63000) - 0.5) * 34, 7.5 + hash(i + 64000) * 5.5, -16 - hash(i) * 2);
+    levelGroup.add(cg);
+  }
   // Neighbouring roof + hill silhouettes, tree.
   const roofShape = new THREE.Shape();
   roofShape.moveTo(-3.4, 0); roofShape.lineTo(0, 2.2); roofShape.lineTo(3.4, 0); roofShape.lineTo(3.4, -3); roofShape.lineTo(-3.4, -3); roofShape.closePath();
@@ -315,7 +389,7 @@ function buildLevel(level) {
   [[0, 3.4, 0, 1.7], [-1, 2.7, 0.3, 1.2], [1, 2.8, -0.2, 1.3], [0.2, 4.3, 0, 1.15]].forEach(([dx, dy, dz, r], i) => {
     const geo = new THREE.IcosahedronGeometry(r, 1);
     disposables.push(geo);
-    const blob = new THREE.Mesh(geo, MAT.treeDark);
+    const blob = new THREE.Mesh(geo, i % 2 ? MAT.treeDark : MAT.thornLeaf);
     blob.position.set(wallW / 2 + 2.4 + dx, dy, -2.6 + dz);
     blob.rotation.set(hash(i) * 3, hash(i + 4) * 3, 0);
     blob.castShadow = true;
@@ -354,6 +428,36 @@ function buildLevel(level) {
   gutter.rotation.z = Math.PI / 2;
   gutter.position.set(0, wallTop + 0.08, 0.62);
   levelGroup.add(gutter);
+  // Established wisteria racemes hanging from the eaves corners
+  // and swagging along the top beam — the cottage's old vine.
+  for (let i = 0; i < 9; i++) {
+    const hx = -wallW / 2 + 0.5 + (i / 8) * (wallW - 1);
+    const hang = blossomCluster(0.85 + hash(i + 71) * 0.5, i % 3 === 2);
+    hang.position.set(hx, wallTop - 0.12 - Math.sin((i / 8) * Math.PI) * 0.18, 0.18);
+    levelGroup.add(hang);
+    const leafGeo2 = new THREE.SphereGeometry(0.19, 8, 6);
+    disposables.push(leafGeo2);
+    const lf = new THREE.Mesh(leafGeo2, i % 2 ? MAT.leaf : MAT.leafLight);
+    lf.scale.set(1.25, 0.55, 0.6);
+    lf.position.set(hx + 0.24, wallTop + 0.02, 0.12);
+    lf.rotation.z = (hash(i + 72) - 0.5) * 0.9;
+    lf.castShadow = true;
+    levelGroup.add(lf);
+  }
+  // Corner climbers: old woody stems up both margins.
+  [-1, 1].forEach((side) => {
+    for (let i = 0; i < 7; i++) {
+      const lfGeo = new THREE.SphereGeometry(0.2, 8, 6);
+      disposables.push(lfGeo);
+      const lf = new THREE.Mesh(lfGeo, i % 2 ? MAT.leaf : MAT.thornLeaf);
+      lf.scale.set(1.2, 0.6, 0.55);
+      lf.position.set(side * (wallW / 2 - 0.42) + (hash(i + side * 9) - 0.5) * 0.3,
+        -0.4 + i * ((h + 0.6) / 7), 0.02);
+      lf.rotation.z = side * (0.5 + hash(i) * 0.5);
+      lf.castShadow = true;
+      levelGroup.add(lf);
+    }
+  });
 
   // Trellis lattice over the play grid.
   for (let x = 0; x <= w; x++) {
@@ -378,8 +482,16 @@ function buildLevel(level) {
   // the next column the shade will take.
   const shadeGeo = new THREE.PlaneGeometry(1, h + 1.6);
   disposables.push(shadeGeo);
+  const shadeTex = canvasTexture(128, 8, (g, gw, gh) => {
+    const grad = g.createLinearGradient(0, 0, gw, 0);
+    grad.addColorStop(0, '#241a44');
+    grad.addColorStop(0.85, '#2e214e');
+    grad.addColorStop(1, '#4a3870');
+    g.fillStyle = grad; g.fillRect(0, 0, gw, gh);
+  });
+  disposables.push(shadeTex);
   shadeWash = new THREE.Mesh(shadeGeo, new THREE.MeshBasicMaterial({
-    color: 0x3a2c5c, transparent: true, opacity: 0.16, depthWrite: false,
+    map: shadeTex, transparent: true, opacity: 0.16, depthWrite: false,
   }));
   shadeWash.position.set(-wallW / 2 + 0.75, h / 2 + 0.3, -0.12);
   shadeWash.scale.x = 1.5;
@@ -419,7 +531,7 @@ function buildLevel(level) {
       const g = new THREE.Group();
       g.position.set(cx, cy, 0.02);
       for (let i = 0; i < 3; i++) {
-        const arcGeo = new THREE.TorusGeometry(0.34 - i * 0.07, 0.035, 6, 14, Math.PI * 1.25);
+        const arcGeo = new THREE.TorusGeometry(0.34 - i * 0.07, 0.03, 6, 14, Math.PI * 1.25);
         disposables.push(arcGeo);
         const arc = new THREE.Mesh(arcGeo, MAT.thorn);
         arc.rotation.z = i * 2.1 + 0.4;
@@ -430,7 +542,7 @@ function buildLevel(level) {
       for (let i = 0; i < 9; i++) {
         const thornGeo = new THREE.ConeGeometry(0.035, 0.16, 5);
         disposables.push(thornGeo);
-        const thorn = new THREE.Mesh(thornGeo, MAT.thorn);
+        const thorn = new THREE.Mesh(thornGeo, MAT.thornTip);
         const a = hash(i * 3 + b.x) * Math.PI * 2;
         thorn.position.set(Math.cos(a) * 0.3, Math.sin(a) * 0.3, 0.08);
         thorn.rotation.z = a - Math.PI / 2;
@@ -443,6 +555,14 @@ function buildLevel(level) {
         leaf.rotation.z = a;
         leaf.castShadow = true;
         g.add(leaf);
+        if (i % 3 === 0) { // crimson hips — thorns, not hooks
+          const berryGeo = new THREE.SphereGeometry(0.055, 8, 7);
+          disposables.push(berryGeo);
+          const berry = new THREE.Mesh(berryGeo, MAT.berry);
+          berry.position.set(Math.cos(a + 1.4) * 0.33, Math.sin(a + 1.4) * 0.33, 0.12);
+          berry.castShadow = true;
+          g.add(berry);
+        }
       }
       levelGroup.add(g);
     }
@@ -452,7 +572,16 @@ function buildLevel(level) {
   for (const [sx, sy] of level.suns) {
     const g = new THREE.Group();
     g.position.set(cellX(level, sx), cellY(sy), -0.1);
-    const discGeo = new THREE.CircleGeometry(0.3, 24);
+    const haloGeo = new THREE.CircleGeometry(0.46, 24);
+    disposables.push(haloGeo);
+    const halo = new THREE.Mesh(haloGeo, new THREE.MeshBasicMaterial({
+      color: 0xf2b84b, transparent: true, opacity: 0.28, depthWrite: false,
+    }));
+    disposables.push(halo.material);
+    halo.position.z = -0.02;
+    halo.userData.keepMat = true;
+    g.add(halo);
+    const discGeo = new THREE.CircleGeometry(0.32, 24);
     disposables.push(discGeo);
     const disc = new THREE.Mesh(discGeo, MAT.sunPatch);
     g.add(disc);
@@ -471,7 +600,12 @@ function buildLevel(level) {
   for (const [hx, hy] of level.hooks) {
     const g = new THREE.Group();
     g.position.set(cellX(level, hx), cellY(hy), 0.06);
-    const ringGeo = new THREE.TorusGeometry(0.17, 0.028, 8, 20);
+    const haloGeo = new THREE.CircleGeometry(0.4, 24);
+    disposables.push(haloGeo);
+    const halo = new THREE.Mesh(haloGeo, MAT.hookHalo);
+    halo.position.z = -0.14;
+    g.add(halo);
+    const ringGeo = new THREE.TorusGeometry(0.21, 0.04, 8, 22);
     disposables.push(ringGeo);
     const ring = new THREE.Mesh(ringGeo, MAT.brass);
     ring.castShadow = true;
@@ -482,10 +616,10 @@ function buildLevel(level) {
     hook.position.set(0, 0.24, 0);
     hook.rotation.z = Math.PI * 0.85;
     g.add(hook);
-    const dim = blossomCluster(0.95, true);
+    const dim = blossomCluster(1.18, true);
     dim.position.set(0, -0.02, 0.1);
     g.add(dim);
-    const vivid = blossomCluster(1.12, false);
+    const vivid = blossomCluster(1.34, false);
     vivid.position.set(0, -0.02, 0.12);
     vivid.visible = false;
     g.add(vivid);
@@ -610,6 +744,43 @@ function buildLevel(level) {
     levelGroup.add(rock);
   }
 
+  // Box hedge along the wall base + foreground flower drifts.
+  for (let i = 0; i < Math.floor(wallW); i++) {
+    const hedgeGeo = new THREE.IcosahedronGeometry(0.42 + hash(i + 81) * 0.14, 1);
+    disposables.push(hedgeGeo);
+    const hedge = new THREE.Mesh(hedgeGeo, i % 2 ? MAT.thornLeaf : MAT.treeDark);
+    hedge.position.set(-wallW / 2 + 0.6 + i * 1.0, -0.72, 0.75 + (hash(i + 82) - 0.5) * 0.25);
+    hedge.scale.y = 0.78;
+    hedge.castShadow = true; hedge.receiveShadow = true;
+    levelGroup.add(hedge);
+  }
+  const flowerMats = [0xe8d8f2, 0xf2c46b, 0xd88ab0].map((c) =>
+    new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 }));
+  flowerMats.forEach((m) => disposables.push(m));
+  for (let i = 0; i < 70; i++) {
+    const fGeo = new THREE.SphereGeometry(0.05 + hash(i + 83) * 0.035, 7, 6);
+    disposables.push(fGeo);
+    const fl = new THREE.Mesh(fGeo, flowerMats[i % 3]);
+    const side = hash(i + 84) > 0.5 ? 1 : -1;
+    fl.position.set(side * (1.0 + hash(i + 85) * (wallW / 2 + 2.2)),
+      -0.78 + hash(i + 86) * 0.22, 1.0 + hash(i + 87) * 4.2);
+    levelGroup.add(fl);
+  }
+  // Picket fence wings at both garden edges.
+  [-1, 1].forEach((side) => {
+    for (let i = 0; i < 6; i++) {
+      const picket = box(0.11, 0.85, 0.05, MAT.wood,
+        side * (wallW / 2 + 1.1 + i * 0.42), -0.55, 1.7, levelGroup);
+      picket.rotation.y = side * -0.35;
+      const tipGeo = new THREE.ConeGeometry(0.085, 0.16, 4);
+      disposables.push(tipGeo);
+      const tipM = new THREE.Mesh(tipGeo, MAT.wood);
+      tipM.position.set(picket.position.x, -0.06, 1.7);
+      tipM.rotation.y = Math.PI / 4 + side * -0.35;
+      levelGroup.add(tipM);
+    }
+  });
+
   vineGroup = new THREE.Group();
   levelGroup.add(vineGroup);
   fitCamera();
@@ -630,7 +801,7 @@ function fitCamera() {
 addEventListener('resize', fitCamera);
 
 // ---------- vine rendering ----------
-const leafGeoShared = new THREE.SphereGeometry(0.17, 8, 6);
+const leafGeoShared = new THREE.SphereGeometry(0.2, 8, 6);
 let segmentAnims = [];
 function rebuildVine(path, animateLast = false, aphids = []) {
   if (!vineGroup) return;
@@ -653,7 +824,7 @@ function rebuildVine(path, animateLast = false, aphids = []) {
       seg.position.copy(prev);
       const dir = p.clone().sub(prev);
       const len = dir.length();
-      const radius = THREE.MathUtils.lerp(0.085, 0.045, i / Math.max(1, path.length - 1));
+      const radius = THREE.MathUtils.lerp(0.11, 0.06, i / Math.max(1, path.length - 1));
       const cylGeo = new THREE.CylinderGeometry(radius * 0.82, radius, len, 8);
       disposables.push(cylGeo);
       const cyl = new THREE.Mesh(cylGeo, i < 3 ? MAT.vineOld : MAT.vine);
@@ -669,13 +840,13 @@ function rebuildVine(path, animateLast = false, aphids = []) {
         const perp = new THREE.Vector3(-dir.y, dir.x, 0).normalize().multiplyScalar(side * 0.17);
         leaf.position.copy(dir.clone().multiplyScalar(t)).add(perp);
         leaf.position.z += 0.06;
-        leaf.scale.set(1.0, 0.52, 0.55);
+        leaf.scale.set(1.15, 0.55, 0.6);
         leaf.rotation.set(0.3, hash(i * 2 + k) * 1.2 - 0.6, Math.atan2(dir.y, dir.x) + side * 0.7);
         leaf.castShadow = true;
         seg.add(leaf);
       }
       if (level.hooks.some(([hx, hy]) => hx === cell.x && hy === cell.y)) {
-        const cluster = blossomCluster(1.05, false);
+        const cluster = blossomCluster(1.25, false);
         cluster.position.copy(dir).add(new THREE.Vector3(0, 0.05, 0.14));
         seg.add(cluster);
       }
@@ -693,19 +864,26 @@ function rebuildVine(path, animateLast = false, aphids = []) {
     const cell = path[a.index];
     const g = new THREE.Group();
     g.position.set(cellX(level, cell.x) + 0.16, cellY(cell.y) + 0.14, 0.3);
-    const bodyGeo = new THREE.SphereGeometry(0.11, 9, 8);
+    const bodyGeo = new THREE.SphereGeometry(0.155, 10, 9);
     disposables.push(bodyGeo);
     const body = new THREE.Mesh(bodyGeo, MAT.aphid);
     body.scale.set(1, 0.85, 0.9);
     body.castShadow = true;
     g.add(body);
-    const headGeo = new THREE.SphereGeometry(0.06, 8, 7);
+    const headGeo = new THREE.SphereGeometry(0.085, 8, 7);
     disposables.push(headGeo);
     const head = new THREE.Mesh(headGeo, MAT.aphid);
-    head.position.set(0.11, 0.03, 0.02);
+    head.position.set(0.16, 0.04, 0.03);
     g.add(head);
+    // Dark saddle stripe so the aphid reads against the leaves.
+    const stripeGeo = new THREE.TorusGeometry(0.13, 0.03, 6, 14);
+    disposables.push(stripeGeo);
+    const stripe = new THREE.Mesh(stripeGeo, MAT.thorn);
+    stripe.rotation.y = Math.PI / 2;
+    stripe.position.z = 0.01;
+    g.add(stripe);
     for (let i = 0; i < 3; i++) {
-      const leg = box(0.16, 0.022, 0.022, MAT.thorn, -0.02 + i * 0.05, -0.1, 0.05, g);
+      const leg = box(0.2, 0.028, 0.028, MAT.thorn, -0.03 + i * 0.07, -0.14, 0.06, g);
       leg.rotation.z = -0.7 + i * 0.35;
       leg.castShadow = false;
     }
@@ -715,16 +893,16 @@ function rebuildVine(path, animateLast = false, aphids = []) {
   const tip = pts[pts.length - 1];
   tipCurl = new THREE.Group();
   tipCurl.position.copy(tip).add(new THREE.Vector3(0, 0, 0.1));
-  const curlGeo = new THREE.TorusGeometry(0.14, 0.035, 7, 16, Math.PI * 1.55);
+  const curlGeo = new THREE.TorusGeometry(0.19, 0.045, 7, 18, Math.PI * 1.55);
   disposables.push(curlGeo);
   const curl = new THREE.Mesh(curlGeo, MAT.leafLight);
   curl.rotation.z = 0.7;
   curl.castShadow = true;
   tipCurl.add(curl);
-  const budGeo = new THREE.SphereGeometry(0.085, 9, 8);
+  const budGeo = new THREE.SphereGeometry(0.11, 9, 8);
   disposables.push(budGeo);
   const bud = new THREE.Mesh(budGeo, BLOSSOM_MATS[2]);
-  bud.position.set(0.13, 0.1, 0.02);
+  bud.position.set(0.17, 0.13, 0.02);
   tipCurl.add(bud);
   vineGroup.add(tipCurl);
 }
@@ -735,7 +913,7 @@ function refreshCellVisuals(state) {
     const level = currentLevel;
     const cols = state.grows !== undefined ? shadeCols(state, level.rules) : 0;
     if (level.rules.shade) {
-      shadeWash.material.opacity = 0.34;
+      shadeWash.material.opacity = 0.52;
       shadeWash.scale.x = Math.max(0.001, cols);
       shadeWash.position.x = -level.w / 2 + cols / 2;
       shadeWash.visible = cols > 0;
@@ -760,7 +938,7 @@ function refreshCellVisuals(state) {
   }
   for (const [k, g] of sunVisuals) {
     const spent = state.sunUsed.includes(k);
-    g.traverse((m) => { if (m.isMesh) m.material = spent ? MAT.sunSpent : MAT.sunPatch; });
+    g.traverse((m) => { if (m.isMesh && !m.userData.keepMat) m.material = spent ? MAT.sunSpent : MAT.sunPatch; });
     g.scale.setScalar(spent ? 0.82 : 1);
   }
 }

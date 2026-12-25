@@ -1,4 +1,4 @@
-/* The Wisteria Wall v0.3.0 — garden-label / plant-tag UI kit.
+/* The Wisteria Wall v0.5.0 — garden-label / plant-tag UI kit.
    Cream plant tags with punched holes and twine, wisteria purple
    ink, moss-green buttons, blossom stamps. Custom-authored for
    this game; nothing here is a framework default. */
@@ -28,10 +28,10 @@ html, body {
 /* ---------- HUD plant tag ---------- */
 #hud { position: fixed; inset: 0; pointer-events: none; }
 #tag-card {
-  position: absolute; top: 18px; left: 18px; width: 308px; max-width: 86vw;
+  position: absolute; top: 18px; left: 18px; width: 282px; max-width: 86vw;
   background: linear-gradient(160deg, var(--cream), var(--cream-dim));
   border: 2px solid var(--twine); border-radius: 6px 22px 6px 6px;
-  padding: 20px 18px 14px 22px;
+  padding: 16px 16px 12px 20px;
   box-shadow: 0 10px 28px rgba(30, 18, 48, .45);
   transform: rotate(-.6deg);
   pointer-events: auto;
@@ -48,7 +48,7 @@ html, body {
   transform: rotate(24deg); transform-origin: bottom;
 }
 .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-#wall-name { margin: 0; font-size: 24px; line-height: 1.1; color: var(--ink); }
+#wall-name { margin: 0; font-size: 22px; line-height: 1.1; color: var(--ink); }
 #moves-box { text-align: right; flex: none; }
 #moves-count { display: block; font-size: 34px; font-weight: bold; line-height: 1; color: var(--wisteria-deep); }
 #moves-sub { font-size: 12px; color: var(--ink-soft); font-style: italic; }
@@ -57,14 +57,14 @@ html, body {
 .hook-label { font-variant: small-caps; letter-spacing: .08em; font-size: 13px; color: var(--ink-soft); }
 #hook-pips { display: inline-flex; gap: 5px; }
 .pip {
-  width: 15px; height: 19px; display: inline-block;
+  width: 17px; height: 22px; display: inline-block;
   background: radial-gradient(circle at 50% 30%, #cbb8e8, #9a7fc4 70%);
   clip-path: polygon(50% 100%, 8% 38%, 22% 8%, 50% 0, 78% 8%, 92% 38%);
-  opacity: .32; transition: opacity .25s, transform .25s;
+  opacity: .45; outline: 1px solid rgba(95,67,144,.35); transition: opacity .25s, transform .25s;
 }
 .pip.on { opacity: 1; transform: scale(1.18); }
-#hint { margin: 8px 0; font-size: 14px; line-height: 1.35; color: var(--ink); }
-#rule-chips, #menu-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+#hint { margin: 6px 0; font-size: 13.5px; line-height: 1.35; color: var(--ink); }
+#rule-chips, #menu-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .chip {
   font-size: 12px; font-style: italic; padding: 3px 10px;
   border: 1.5px dashed var(--wisteria); border-radius: 999px;
@@ -72,15 +72,17 @@ html, body {
 }
 .chip.live { border-style: solid; color: var(--cream); background: var(--wisteria-deep); }
 #readout {
-  margin: 8px 0 2px; padding-top: 8px; min-height: 34px;
+  margin: 8px 0 2px; padding-top: 8px; min-height: 0;
   border-top: 1.5px dotted var(--twine);
   font-size: 14.5px; line-height: 1.3; color: var(--wisteria-deep);
 }
 #banner {
-  position: absolute; top: 12%; left: 50%; transform: translateX(-50%) rotate(-1deg);
-  background: var(--cream); border: 2px solid var(--wisteria-deep);
-  border-radius: 6px 18px 6px 6px; padding: 10px 26px;
-  font-size: 26px; color: var(--ink);
+  position: absolute; top: 10%; left: 50%; transform: translateX(-50%) rotate(-1deg);
+  background: linear-gradient(160deg, #fdf6e3, var(--cream-dim));
+  border: 3px solid var(--wisteria-deep);
+  border-radius: 6px 22px 6px 6px; padding: 14px 36px;
+  font-size: 32px; font-weight: bold; color: var(--ink);
+  outline: 2px dashed rgba(95,67,144,.55); outline-offset: -8px;
   box-shadow: 0 12px 30px rgba(30, 18, 48, .5);
   pointer-events: none; white-space: nowrap;
 }
@@ -120,10 +122,10 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 .board {
-  position: relative; width: 800px; max-width: 96vw; max-height: 94vh; overflow-y: auto;
-  background: linear-gradient(165deg, var(--cream), var(--cream-dim));
+  position: relative; width: 712px; max-width: 96vw; max-height: 96vh; overflow-y: auto;
+  background: linear-gradient(165deg, rgba(246,236,215,.96), rgba(233,220,188,.94));
   border: 2.5px solid var(--twine); border-radius: 8px 34px 8px 8px;
-  padding: 24px 36px 20px; text-align: center;
+  padding: 12px 28px 10px; text-align: center;
   box-shadow: 0 24px 60px rgba(24, 14, 42, .6);
   animation: tag-in .45s cubic-bezier(.2, 1.4, .4, 1) both;
 }
@@ -135,17 +137,17 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 }
 .board-rule { display: flex; justify-content: center; margin-bottom: 4px; }
 .blossom-mark {
-  width: 30px; height: 38px; display: block;
+  width: 24px; height: 30px; display: block;
   background: radial-gradient(circle at 50% 26%, #d9c6f2, var(--wisteria) 62%, var(--wisteria-deep));
   clip-path: polygon(50% 100%, 6% 40%, 20% 8%, 50% 0, 80% 8%, 94% 40%);
   animation: sway 3.2s ease-in-out infinite; transform-origin: top center;
 }
 @keyframes sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
 .title {
-  margin: 2px 0 6px; font-size: 54px; line-height: 1.05; color: var(--ink);
+  margin: 0 0 4px; font-size: 40px; line-height: 1.05; color: var(--ink);
   text-shadow: 0 2px 0 #d9c6f2;
 }
-.tagline { margin: 0 auto 16px; max-width: 560px; font-size: 16.5px; line-height: 1.45; color: var(--ink-soft); }
+.tagline { margin: 0 auto 10px; max-width: 630px; font-size: 14px; line-height: 1.34; color: var(--ink-soft); }
 h2 { margin: 4px 0 12px; font-size: 30px; color: var(--ink); }
 .board p { font-size: 15.5px; line-height: 1.5; }
 .grow-btn {
@@ -156,7 +158,7 @@ h2 { margin: 4px 0 12px; font-size: 30px; color: var(--ink); }
   box-shadow: 0 6px 18px rgba(60, 38, 100, .5);
   transition: transform .13s, filter .13s;
 }
-.grow-btn.big { font-size: 22px; padding: 15px 44px; }
+.grow-btn.big { font-size: 19px; padding: 9px 36px; margin: 6px auto; }
 .grow-btn:hover { transform: translateY(-2px) rotate(-.6deg); filter: brightness(1.12); }
 .grow-btn:active { transform: translateY(1px) scale(.97); }
 .ghost-btn {
@@ -165,19 +167,19 @@ h2 { margin: 4px 0 12px; font-size: 30px; color: var(--ink); }
   border-bottom: 1.5px dotted var(--twine); padding: 4px 8px; margin: 4px 6px;
 }
 .ghost-btn:hover { color: var(--wisteria-deep); }
-.board-foot { margin-top: 8px; }
+.board-foot { margin-top: 2px; }
 #menu-chips { justify-content: center; }
 
 /* wall plant-tag cards */
 #wall-cards {
-  display: flex; gap: 11px; justify-content: center; flex-wrap: wrap; margin: 16px 0 6px;
+  display: flex; gap: 9px; justify-content: center; flex-wrap: wrap; margin: 10px 0 4px;
 }
 .wall-card {
-  position: relative; width: 168px; text-align: left; cursor: pointer;
+  position: relative; width: 152px; text-align: left; cursor: pointer;
   font-family: inherit; color: var(--ink);
   background: linear-gradient(160deg, #fdf6e3, var(--cream-dim));
   border: 2px solid var(--twine); border-radius: 6px 20px 6px 6px;
-  padding: 18px 10px 10px 14px;
+  padding: 12px 9px 5px 12px;
   box-shadow: 0 6px 16px rgba(60, 40, 20, .3);
   transition: transform .14s, box-shadow .14s;
 }
@@ -187,9 +189,9 @@ h2 { margin: 4px 0 12px; font-size: 30px; color: var(--ink); }
 .wall-card:disabled { cursor: default; filter: saturate(.4) brightness(.96); }
 .wall-card .tag-hole { top: 8px; left: 10px; width: 12px; height: 12px; }
 .wall-card .wall-no { font-variant: small-caps; letter-spacing: .1em; font-size: 12.5px; color: var(--wisteria-deep); }
-.wall-card .wall-title { display: block; font-size: 16.5px; margin: 2px 0; line-height: 1.15; }
-.wall-card .wall-place { display: block; font-style: italic; font-size: 13px; color: var(--ink-soft); }
-.wall-card .wall-meta { display: block; margin-top: 8px; font-size: 13px; color: var(--ink-soft); padding-right: 46px; }
+.wall-card .wall-title { display: block; font-size: 15px; margin: 2px 0; line-height: 1.15; }
+.wall-card .wall-place { display: block; font-style: italic; font-size: 12px; color: var(--ink-soft); }
+.wall-card .wall-meta { display: block; margin-top: 5px; font-size: 12.5px; color: var(--ink-soft); padding-right: 46px; }
 .blossom-stamp {
   position: absolute; right: 10px; bottom: 10px; width: 42px; height: 42px;
   border: 2.5px solid var(--wisteria-deep); border-radius: 50%;
