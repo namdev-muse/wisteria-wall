@@ -1,5 +1,26 @@
 # Devlog — The Wisteria Wall
 
+## v0.4.0 — M4, the depth systems unsealed (2026-12-26)
+
+- Shade drift binds on VII (par 26→27), aphids on VIII
+  (29→30), pruning with shade on IX (30→32; shade cadence
+  eased to every 14 grows so the shears stay the lesson, not
+  the surcharge), and all three combine on X (33→35), XI
+  (30→33) and XII (35→39). Budgets re-set to bound par + 6;
+  hints now teach the bound rules instead of foreshadowing.
+- Solver rewritten as ordered-path A*: state carries the vine
+  path, grow count, spent suns and aphid segment indices, so
+  shade surcharges, aphid spread/nibble and prune actions are
+  all modelled. Ablation certified: bound par strictly above
+  sealed par on every wall VII–XII. Greedy and random bots
+  still fail everywhere under the bound rules.
+- On the wall: the plum shade wash now covers exactly the
+  shaded columns with a pale preview of the next; aphid seeds
+  get a warning ring and attached aphids ride the vine as
+  plump green bodies spreading toward the tip; rule chips go
+  live per wall, the prune button unseals from IX, and boxed
+  tips on pruning walls are told to press X.
+
 ## v0.3.0 — M3, the full twelve walls (2026-12-26)
 
 - Walls VII–XII laid out, depth systems still sealed, dusk
