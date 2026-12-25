@@ -1,5 +1,22 @@
 # Devlog — The Wisteria Wall
 
+## v0.2.0 — M2, six walls (2026-12-26)
+
+- Walls IV–VI, dusk deepening per wall: IV The Side Pocket
+  (9×6, par 21 — east side pocket between thorns, slipped
+  into from the north last), V The Two Mouths (9×7, par 28 —
+  the middle hook is a bridge with two mouths across a thorn
+  hedge; cross once, after finishing the west side), VI The
+  Long Wall (10×7, par 32 — the whole cottage, east pocket
+  last, and a sun patch in a thorn arch whose detour costs
+  more water than it refunds).
+- Solver upgraded from Dijkstra to A* (admissible MST heuristic
+  over true grid distances, minus unspent sun refunds): Wall
+  III certification drops from 125k explored states to 1.3k,
+  and the 10×7 Wall VI certifies in ~66k. Pars I–III unchanged.
+- Greedy nearest-hook bot boxes in on all six walls; seeded
+  random bots clear ≤0.43% (IV 0.03%, V 0.00%, VI 0.07%).
+
 ## v0.1.0 — M1 core build (2026-12-25, local)
 
 Game #67, first 3D game of the next loop, chained from The
