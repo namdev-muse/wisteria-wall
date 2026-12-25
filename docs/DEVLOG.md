@@ -1,5 +1,25 @@
 # Devlog — The Wisteria Wall
 
+## v0.5.0 — M5, the PEAK max-out (2026-12-26)
+
+- Materials: plaster gains weather stains and hairline cracks,
+  the lawn mossy patches and flower flecks, the roof a
+  procedural tile texture, trellis laths real wood grain.
+- Readability: untouched blossom hooks sit on a plum halo with
+  a bigger brass ring and a more saturated dim raceme; thorn
+  brambles get pale thorn tips and crimson hips so they never
+  read as hooks; sun patches gain a golden halo; attached
+  aphids are bigger with a dark saddle stripe; the tendril is
+  thicker with larger leaves and a hero tip curl.
+- World: dusk stars and cloud silhouettes, established
+  wisteria racemes swagging the eaves, corner climbers, a box
+  hedge along the wall base, foreground flower drifts and
+  picket-fence wings; the shade wash is now a dusk gradient.
+- Menu/HUD: the garden-label board is compact enough that all
+  twelve wall cards fit at 720p and more of the live wall
+  shows beside it; the plant-tag HUD is slimmer, hook pips
+  larger, and the boxed-in banner is a proper stamped label.
+
 ## v0.4.0 — M4, the depth systems unsealed (2026-12-26)
 
 - Shade drift binds on VII (par 26→27), aphids on VIII
