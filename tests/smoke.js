@@ -1,4 +1,4 @@
-// The Wisteria Wall v0.1.0 — smoke tests for the pure sim:
+// The Wisteria Wall v0.2.0 — smoke tests for the pure sim:
 // grow / hook / sun / named free denials / ranks / wait-lose,
 // and the three depth systems bound and sealed.
 import {
@@ -18,8 +18,8 @@ const play = (s, dirs, rules) => {
   return r;
 };
 
-check('version 0.1.0', VERSION === '0.1.0', VERSION);
-check('three walls at M1', LEVELS.length === 3);
+check('version 0.2.0', VERSION === '0.2.0', VERSION);
+check('six walls at M2', LEVELS.length === 6);
 for (const l of LEVELS) {
   check(`wall ${l.n} budget is par+6`, l.budget === l.par + 6, `${l.par}/${l.budget}`);
   check(`wall ${l.n} depth systems sealed`,
@@ -176,6 +176,37 @@ for (const l of LEVELS) {
   const root = applyAction(createState(1), { type: 'prune' }, bound);
   check('pruning the root denied by name, free',
     !root.ok && /root itself/.test(root.denial) && root.state.moves === 0);
+}
+
+// M2 geometry: IV side pocket, V two-mouth bridge, VI false sun.
+{
+  // IV: pocket hook (8,3) entered early from the south mouth
+  // column boxes the tip in with hooks still untouched.
+  let r = play(createState(4),
+    ['right', 'right', 'right', 'right', 'right', 'right', 'right',
+     'up', 'up', 'up', 'right']);
+  check('wall IV side pocket entered early boxes in',
+    r.ok && legalGrows(r.state).length === 0 &&
+    hooksTouched(r.state) < levelByN(4).hooks.length,
+    `${hooksTouched(r.state)} hooks`);
+  // V: the bridge hook (4,3) has exactly two mouths, west and
+  // east; thorns guard it north and south.
+  const v = levelByN(5);
+  const guard = (x, y) => v.blocked.some((b) => b.x === x && b.y === y);
+  check('wall V bridge hook guarded north and south',
+    guard(4, 4) && guard(4, 2) && !guard(3, 3) && !guard(5, 3));
+  // VI: the sun patch in the thorn arch costs more than it
+  // refunds — the loop from (3,0) to (7,0) through the arch
+  // nets 9 water against 4 along the bottom.
+  const direct = play(createState(6),
+    ['right', 'right', 'right', 'right', 'right', 'right', 'right']);
+  const loop = play(createState(6),
+    ['right', 'right', 'right', 'up', 'up', 'up',
+     'right', 'right', 'right', 'right', 'down', 'down', 'down']);
+  check('wall VI arch sun detour costs more than it refunds',
+    direct.ok && loop.ok && loop.state.moves > direct.state.moves &&
+    loop.state.sunUsed.includes('5,3'),
+    `direct ${direct.state.moves} loop ${loop.state.moves}`);
 }
 
 console.log(`smoke: ${passed} passed, ${failed} failed`);

@@ -1,4 +1,4 @@
-// The Wisteria Wall v0.1.0 — screenshot capture for README /
+// The Wisteria Wall v0.2.0 — screenshot capture for README /
 // scorecard evidence: menu, each wall mid-play, win, lost, and
 // the size sweep. Run after render-check (it reuses the harness).
 import path from 'node:path';
@@ -34,6 +34,17 @@ try {
   for (const k of ['w', 'w', 'd', 'd', 's', 's', 'd', 'd', 'd']) await press(k);
   await game.shot(path.join(SHOTS, 'wall3-1280x720.png'));
 
+  // Walls IV, V, VI mid-play along their solver lines.
+  await game.goto('?level=4&unlock=1');
+  for (const k of ['w', 'w', 'w', 'w', 'w', 'd', 'd', 'd', 'd', 'd']) await press(k);
+  await game.shot(path.join(SHOTS, 'wall4-1280x720.png'));
+  await game.goto('?level=5&unlock=1');
+  for (const k of ['d', 'd', 'd', 'w', 'a', 'w', 'a', 'a', 'w', 'w', 'w']) await press(k);
+  await game.shot(path.join(SHOTS, 'wall5-1280x720.png'));
+  await game.goto('?level=6&unlock=1');
+  for (const k of ['d', 'w', 'w', 'w', 'w', 'a', 'w', 'w', 'd', 'd', 'd', 'd']) await press(k);
+  await game.shot(path.join(SHOTS, 'wall6-mid-1280x720.png'));
+
   // Lost state on Wall III by waiting out the water.
   for (let i = 0; i < 20; i++) await press('.', 60);
   await page.waitForTimeout(1100);
@@ -41,9 +52,9 @@ try {
 
   // Size sweep.
   await page.setViewportSize({ width: 2560, height: 1080 });
-  await game.goto('?level=2&unlock=1');
+  await game.goto('?level=6&unlock=1');
   await page.waitForTimeout(600);
-  await game.shot(path.join(SHOTS, 'wall2-2560x1080.png'));
+  await game.shot(path.join(SHOTS, 'wall6-2560x1080.png'));
   await page.setViewportSize({ width: 1080, height: 2340 });
   await game.goto('?unlock=1');
   await page.waitForTimeout(600);

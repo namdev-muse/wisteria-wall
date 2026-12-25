@@ -1,4 +1,4 @@
-// The Wisteria Wall v0.1.0 — bot harness: BFS solver certifies
+// The Wisteria Wall v0.2.0 — bot harness: A* solver certifies
 // par for every wall; seeded random, greedy-nearest-hook and
 // no-input bots must fail. Depth ablation: binding shade on
 // Wall I's solver line costs strictly more than sealed.
@@ -12,10 +12,15 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-// BFS/Dijkstra over (vine mask, tip): edge cost 1, or -1 net
-// when the grow lands on an unspent sun patch (sun cells are
-// part of the mask, so first-touch is exact). Mask is BigInt —
-// walls run past 31 cells. Best-first by net water spent.
+// A* over (vine mask, tip): edge cost 1, or -1 net when the
+// grow lands on an unspent sun patch (sun cells are part of the
+// mask, so first-touch is exact). Mask is BigInt — walls run
+// past 31 cells. Heuristic is admissible: MST over tip +
+// untouched hooks using true grid distances (blocked cells
+// respected, vine ignored), minus 2 per unspent sun patch —
+// so the first goal popped is the certified par. Plain
+// Dijkstra explored 125k states on Wall III and explodes on
+// the 10x7 Wall VI; A* certifies VI in ~66k.
 export function solve(level) {
   const idx = (x, y) => y * level.w + x;
   const blocked = new Set(level.blocked.map((b) => idx(b.x, b.y)));
@@ -23,10 +28,56 @@ export function solve(level) {
   const suns = new Set(level.suns.map(([x, y]) => idx(x, y)));
   const start = idx(level.root.x, level.root.y);
   const key = (m, t) => m.toString() + ':' + t;
+  const xy = (i) => [i % level.w, Math.floor(i / level.w)];
+  // All-pairs grid distances (respect blocked, ignore vine).
+  const N = level.w * level.h, dist = [];
+  for (let s = 0; s < N; s++) {
+    const d = new Array(N).fill(Infinity);
+    if (!blocked.has(s)) {
+      d[s] = 0;
+      const q = [s];
+      while (q.length) {
+        const cur = q.shift();
+        const [x, y] = xy(cur);
+        for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= level.w || ny >= level.h) continue;
+          const ni = idx(nx, ny);
+          if (blocked.has(ni) || d[ni] !== Infinity) continue;
+          d[ni] = d[cur] + 1;
+          q.push(ni);
+        }
+      }
+    }
+    dist.push(d);
+  }
+  function heur(mask, tip) {
+    const left = hooks.filter((h) => !((mask >> BigInt(h)) & 1n));
+    if (!left.length) return 0;
+    const nodes = [tip, ...left];
+    const inTree = new Set([0]);
+    let total = 0;
+    while (inTree.size < nodes.length) {
+      let bestD = Infinity, bestJ = -1;
+      for (const i of inTree) {
+        for (let j = 0; j < nodes.length; j++) {
+          if (inTree.has(j)) continue;
+          const d = dist[nodes[i]][nodes[j]];
+          if (d < bestD) { bestD = d; bestJ = j; }
+        }
+      }
+      if (bestJ < 0) return Infinity;
+      total += bestD;
+      inTree.add(bestJ);
+    }
+    let unspent = 0;
+    for (const s of suns) if (!((mask >> BigInt(s)) & 1n)) unspent++;
+    return total - 2 * unspent;
+  }
   const best = new Map(), parent = new Map();
   const heap = [];
-  const push = (c, m, t) => {
-    heap.push([c, m, t]);
+  const push = (f, c, m, t) => {
+    heap.push([f, c, m, t]);
     let i = heap.length - 1;
     while (i > 0) {
       const p = (i - 1) >> 1;
@@ -52,11 +103,11 @@ export function solve(level) {
   };
   const m0 = 1n << BigInt(start);
   best.set(key(m0, start), 0);
-  push(0, m0, start);
+  push(heur(m0, start), 0, m0, start);
   let explored = 0;
   const DIRS = [[0, 1, 'up'], [1, 0, 'right'], [0, -1, 'down'], [-1, 0, 'left']];
   while (heap.length) {
-    const [c, mask, tip] = pop();
+    const [f, c, mask, tip] = pop();
     explored++;
     if (best.get(key(mask, tip)) < c) continue;
     if (hooks.every((h) => (mask >> BigInt(h)) & 1n)) {
@@ -68,7 +119,7 @@ export function solve(level) {
       }
       return { par: c, explored, dirs: dirs.reverse() };
     }
-    const x = tip % level.w, y = Math.floor(tip / level.w);
+    const [x, y] = xy(tip);
     for (const [dx, dy, dir] of DIRS) {
       const nx = x + dx, ny = y + dy;
       if (nx < 0 || ny < 0 || nx >= level.w || ny >= level.h) continue;
@@ -80,7 +131,7 @@ export function solve(level) {
       if (best.get(k) === undefined || nc < best.get(k)) {
         best.set(k, nc);
         parent.set(k, [key(mask, tip), dir]);
-        push(nc, nm, ni);
+        push(nc + heur(nm, ni), nc, nm, ni);
       }
     }
   }
