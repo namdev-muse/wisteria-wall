@@ -1,0 +1,182 @@
+// The Wisteria Wall v0.1.0 — smoke tests for the pure sim:
+// grow / hook / sun / named free denials / ranks / wait-lose,
+// and the three depth systems bound and sealed.
+import {
+  VERSION, LEVELS, levelByN, createState, applyAction,
+  hooksTouched, shadeCols, rankFor, legalGrows,
+} from '../physics.js';
+
+let passed = 0, failed = 0;
+function check(name, cond, extra) {
+  if (cond) { passed++; console.log('  PASS ' + name); }
+  else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
+}
+const grow = (s, dir, rules) => applyAction(s, { type: 'grow', dir }, rules);
+const play = (s, dirs, rules) => {
+  let r = { state: s, ok: true, events: [] };
+  for (const d of dirs) { r = grow(r.state, d, rules); if (!r.ok) break; }
+  return r;
+};
+
+check('version 0.1.0', VERSION === '0.1.0', VERSION);
+check('three walls at M1', LEVELS.length === 3);
+for (const l of LEVELS) {
+  check(`wall ${l.n} budget is par+6`, l.budget === l.par + 6, `${l.par}/${l.budget}`);
+  check(`wall ${l.n} depth systems sealed`,
+    !l.rules.shade && !l.rules.aphids && !l.rules.pruning);
+  check(`wall ${l.n} carries shade/aphid data`,
+    l.shadeEvery > 0 && l.aphidEvery > 0 && l.aphidSeeds.length >= 2);
+}
+
+// Grow + hook + sun on Wall I solver line:
+// R R R(sun) R R R(hook) U U U(hook) L L L L L L U(hook)
+{
+  let s = createState(1);
+  let r = play(s, ['right', 'right', 'right']);
+  check('grow costs 1, sun refunds 2 (net 1 after 3 grows)',
+    r.ok && r.state.moves === 1 && r.state.grows === 3, JSON.stringify(r.state.moves));
+  check('sun event fired', r.events.some((e) => e.kind === 'sun'));
+  r = play(r.state, ['right', 'right', 'right']);
+  check('hook touched at (6,0)', hooksTouched(r.state) === 1 &&
+    r.events.some((e) => e.kind === 'hook'));
+  r = play(r.state, ['up', 'up', 'up', 'left', 'left', 'left', 'left', 'left', 'left', 'up']);
+  check('solver line wins Wall I at par 14, rank S',
+    r.state.status === 'won' && r.state.moves === 14 &&
+    r.events.some((e) => e.kind === 'won' && e.rank === 'S'),
+    `${r.state.status} ${r.state.moves}`);
+  const after = grow(r.state, 'left');
+  check('grow after win denied by name, free',
+    !after.ok && /already in bloom/.test(after.denial) && after.state.moves === 14);
+}
+
+// Named free denials.
+{
+  const s = createState(1); // root (0,0)
+  let r = grow(s, 'left');
+  check('off the wall denied free', !r.ok && /off the wall/.test(r.denial) && r.state.moves === 0);
+  r = grow(s, 'down');
+  check('off the wall (down) denied free', !r.ok && r.state.moves === 0);
+  r = play(s, ['right']);
+  const back = grow(r.state, 'left');
+  check('own vine denied free', !back.ok && /own vine/.test(back.denial) && back.state.moves === 1);
+  // Thorn at (2,2): R U U then R into thorn? (1,2)->(2,2) thorn.
+  r = play(s, ['right', 'up', 'up']);
+  const thorn = grow(r.state, 'right');
+  check('thorns denied by name, free', !thorn.ok && /Thorns bar/.test(thorn.denial) && thorn.state.moves === 3);
+  // Shutter at (1,4): U U U U to pocket hook (0,4), then R into shutter.
+  r = play(s, ['up', 'up', 'up', 'up']);
+  check('pocket hook touched', hooksTouched(r.state) === 1);
+  const shut = grow(r.state, 'right');
+  check('shutter denied by name, free', !shut.ok && /shutter is shut/.test(shut.denial) && shut.state.moves === 4);
+  check('pocket tip is boxed in (no legal grows)', legalGrows(r.state).length === 0);
+}
+
+// Wait costs a move; waiting out the budget loses.
+{
+  let s = createState(1);
+  let r = applyAction(s, { type: 'wait' });
+  check('wait costs 1', r.ok && r.state.moves === 1 && r.state.status === 'playing');
+  for (let i = 0; i < 25 && r.state.status === 'playing'; i++) {
+    r = applyAction(r.state, { type: 'wait' });
+  }
+  check('wait-lose at budget', r.state.status === 'lost' && r.state.lostReason === 'water' &&
+    r.state.moves === levelByN(1).budget, `${r.state.status} ${r.state.moves}`);
+  const after = grow(r.state, 'right');
+  check('grow after lose denied by name, free',
+    !after.ok && /light has gone/.test(after.denial));
+}
+
+// Ranks.
+{
+  const l = levelByN(1);
+  check('rank S at par', rankFor(l, l.par) === 'S');
+  check('rank A at par+3', rankFor(l, l.par + 3) === 'A');
+  check('rank B at budget', rankFor(l, l.budget) === 'B');
+  check('no rank past budget', rankFor(l, l.budget + 1) === null);
+}
+
+// Depth: shade bound vs sealed.
+{
+  const bound = { shade: true };
+  // Wall I shadeEvery 6: after 6 grows, column 0 is shaded.
+  let r = play(createState(1),
+    ['right', 'right', 'right', 'right', 'right', 'right'], bound);
+  check('shade takes a column after shadeEvery grows',
+    shadeCols(r.state, { shade: true, aphids: false, pruning: false }) === 1 &&
+    r.events.some((e) => e.kind === 'shade'));
+  check('shade sealed means no shaded columns',
+    shadeCols(r.state, levelByN(1).rules) === 0);
+  // Grow up the right edge then left across the top back into
+  // column 0: that grow must cost 2 while shade is bound.
+  r = play(r.state, ['up', 'up', 'up', 'left', 'left', 'left', 'left', 'left'], bound);
+  const before = r.state.moves;
+  r = grow(r.state, 'left', bound); // into (0,3), shaded column
+  check('growing into shade costs 2', r.ok && r.state.moves === before + 2 &&
+    r.events.some((e) => e.kind === 'grow' && e.shaded),
+    `${before} -> ${r.state.moves}`);
+  // Same line sealed: every grow costs 1 (minus the one sun).
+  const sealed = play(createState(1),
+    ['right', 'right', 'right', 'right', 'right', 'right',
+     'up', 'up', 'up', 'left', 'left', 'left', 'left', 'left', 'left'], {});
+  check('sealed shade never surcharges', sealed.state.moves === 13,
+    String(sealed.state.moves));
+}
+
+// Depth: aphids bound vs sealed.
+{
+  const bound = { aphids: true };
+  // Wall I aphid seed at (5,0), aphidEvery 4. Grow R x5 attaches
+  // at segment 5; grow 6 (up) is not a cadence grow; grows 8 is:
+  // R,U,U reaches grow 8, aphid spreads 5->6, tip is segment 8,
+  // no nibble yet. Continue L,L,L,L = grows 9-12; at grow 12 the
+  // aphid spreads 6->7... tip segment 12. It trails. To force a
+  // nibble, prune is sealed, so instead check attach + spread,
+  // then a dedicated nibble line on Wall III (aphidEvery 3,
+  // seed (6,0)): R x6 attaches at grow 6 which IS a cadence
+  // grow, so the aphid spreads onto the tip and nibbles it.
+  let r = play(createState(1),
+    ['right', 'right', 'right', 'right', 'right'], bound);
+  check('aphid attaches on seed cell',
+    r.state.aphids.length === 1 && r.state.aphids[0].index === 5 &&
+    r.events.some((e) => e.kind === 'aphid-attach'));
+  r = play(r.state, ['right', 'up', 'up'], bound); // grows 6,7,8
+  check('aphid spreads toward tip on cadence',
+    r.state.aphids.length === 1 && r.state.aphids[0].index === 6,
+    JSON.stringify(r.state.aphids));
+  const sealed = play(createState(1),
+    ['right', 'right', 'right', 'right', 'right'], {});
+  check('sealed aphids never attach', sealed.state.aphids.length === 0);
+
+  let n = play(createState(3),
+    ['right', 'right', 'right', 'right', 'right', 'right'], bound);
+  check('aphid reaching the tip nibbles the segment off',
+    n.events.some((e) => e.kind === 'aphid-nibble') &&
+    n.state.path.length === 6 && n.state.aphids.length === 0,
+    `path ${n.state.path.length} aphids ${n.state.aphids.length}`);
+  check('nibbled sun patch stays spent (no double refund)',
+    n.state.sunUsed.includes('2,0'));
+}
+
+// Depth: pruning bound vs sealed.
+{
+  const sealed = play(createState(1), ['right', 'right']);
+  const denied = applyAction(sealed.state, { type: 'prune' });
+  check('pruning sealed denied by name, free',
+    !denied.ok && /still sealed/.test(denied.denial) && denied.state.moves === sealed.state.moves);
+
+  const bound = { pruning: true };
+  let r = play(createState(1), ['up', 'up', 'up', 'up'], bound); // boxed in pocket
+  check('boxed before prune', legalGrows(r.state).length === 0);
+  const before = r.state.moves;
+  r = applyAction(r.state, { type: 'prune' }, bound);
+  check('prune retreats tip, costs 1, frees the cell',
+    r.ok && r.state.path.length === 4 && r.state.moves === before + 1 &&
+    legalGrows(r.state).includes('up'));
+  check('pruned hook must be touched again', hooksTouched(r.state) === 0);
+  const root = applyAction(createState(1), { type: 'prune' }, bound);
+  check('pruning the root denied by name, free',
+    !root.ok && /root itself/.test(root.denial) && root.state.moves === 0);
+}
+
+console.log(`smoke: ${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);
