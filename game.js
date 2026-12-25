@@ -1,4 +1,4 @@
-// The Wisteria Wall v0.2.0 — 3D trellis vine-growing puzzle.
+// The Wisteria Wall v0.3.0 — 3D trellis vine-growing puzzle.
 // Three.js 0.160.0 via CDN import map. Sim lives in physics.js;
 // this file builds the dusk cottage wall, the plant-tag UI kit,
 // Web Audio SFX and juice, and animates the sim's verdicts.
@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   VERSION, LEVELS, levelByN, createState, applyAction,
   hooksTouched, rankFor,
-} from './physics.js?v=0.2.0';
+} from './physics.js?v=0.3.0';
 
 const params = new URLSearchParams(location.search);
 const unlockAll = params.get('unlock') === '1';
@@ -751,6 +751,7 @@ const els = {
   readout: $('readout'), banner: $('banner'), cards: $('wall-cards'),
   floaters: $('floaters'), winStamp: $('win-stamp'), winLine: $('win-line'),
   lostTitle: $('lost-title'), lostLine: $('lost-line'), nextBtn: $('next-btn'),
+  winMenuBtn: $('win-menu-btn'),
   muteBtn: $('mute-btn'),
 };
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
@@ -937,6 +938,7 @@ function doAction(action) {
         `budget ${currentLevel.budget}) — blossom stamp ${rank}.`;
       const hasNext = currentLevel.n < LEVELS.length;
       els.nextBtn.querySelector('span').textContent = hasNext ? 'Next wall' : 'Garden labels';
+      els.winMenuBtn.style.display = hasNext ? '' : 'none';
       showOverlay('win');
     }, 750);
   } else if (sim.status === 'lost') {

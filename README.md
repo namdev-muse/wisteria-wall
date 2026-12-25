@@ -10,6 +10,7 @@ because your own vine cannot be crossed.
 ![Menu over the live wall](docs/screenshots/menu-1280x720.png)
 ![Wall I mid-grow](docs/screenshots/wall1-mid-1280x720.png)
 ![Wall VI, The Long Wall](docs/screenshots/wall6-mid-1280x720.png)
+![Wall XII, The Night Wall](docs/screenshots/wall12-mid-1280x720.png)
 
 ## How to play
 
@@ -41,7 +42,7 @@ along the grown vine toward the tip and nibble it off) and
 the escape when the vine boxes itself in). Walls X–XII will
 bind all three.
 
-## Walls (v0.2.0)
+## Walls (v0.3.0)
 
 | Wall | Name | Hooks | Par | Water |
 |---|---|---|---|---|
@@ -51,6 +52,12 @@ bind all three.
 | IV | The Side Pocket | 4 | 21 | 27 |
 | V | The Two Mouths | 5 | 28 | 34 |
 | VI | The Long Wall | 5 | 32 | 38 |
+| VII | The Westering Shade | 4 | 26 | 32 |
+| VIII | The Aphid Bridge | 5 | 29 | 35 |
+| IX | The Pruning Pocket | 4 | 30 | 36 |
+| X | The Three Chambers | 5 | 33 | 39 |
+| XI | The Spiral Trellis | 5 | 30 | 36 |
+| XII | The Night Wall | 6 | 35 | 41 |
 
 Wall IV hides its pocket on the east side, entered from the
 north last of all. Wall V's middle hook is a bridge with two
@@ -58,6 +65,12 @@ mouths — cross once, after finishing the west side, or the
 vine strands the hooks behind you. Wall VI is the whole
 cottage at last light, with a sun patch in a thorn arch that
 costs more water to reach than it refunds.
+
+Walls VII–IX foreshadow the sealed rules in their hints — shade
+gathering in the west, aphid eggs on the bridge mouths, the
+shears waiting by the pocket — and X–XII combine the geometry:
+three chambers split by thorn hedges, a spiral round a heart
+hook, and the whole cottage at night with six hooks.
 
 Pars are certified by the A* solver in `tests/bot.js`;
 seeded random bots clear ≤0.43%, and a greedy

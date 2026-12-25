@@ -1,4 +1,4 @@
-/* The Wisteria Wall v0.2.0 — garden-label / plant-tag UI kit.
+/* The Wisteria Wall v0.3.0 — garden-label / plant-tag UI kit.
    Cream plant tags with punched holes and twine, wisteria purple
    ink, moss-green buttons, blossom stamps. Custom-authored for
    this game; nothing here is a framework default. */
@@ -120,10 +120,10 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 .board {
-  position: relative; width: 700px; max-width: 94vw; max-height: 94vh; overflow-y: auto;
+  position: relative; width: 800px; max-width: 96vw; max-height: 94vh; overflow-y: auto;
   background: linear-gradient(165deg, var(--cream), var(--cream-dim));
   border: 2.5px solid var(--twine); border-radius: 8px 34px 8px 8px;
-  padding: 30px 40px 26px; text-align: center;
+  padding: 24px 36px 20px; text-align: center;
   box-shadow: 0 24px 60px rgba(24, 14, 42, .6);
   animation: tag-in .45s cubic-bezier(.2, 1.4, .4, 1) both;
 }
@@ -170,14 +170,14 @@ h2 { margin: 4px 0 12px; font-size: 30px; color: var(--ink); }
 
 /* wall plant-tag cards */
 #wall-cards {
-  display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 16px 0 6px;
+  display: flex; gap: 11px; justify-content: center; flex-wrap: wrap; margin: 16px 0 6px;
 }
 .wall-card {
-  position: relative; width: 196px; text-align: left; cursor: pointer;
+  position: relative; width: 168px; text-align: left; cursor: pointer;
   font-family: inherit; color: var(--ink);
   background: linear-gradient(160deg, #fdf6e3, var(--cream-dim));
   border: 2px solid var(--twine); border-radius: 6px 20px 6px 6px;
-  padding: 20px 14px 12px 18px;
+  padding: 18px 10px 10px 14px;
   box-shadow: 0 6px 16px rgba(60, 40, 20, .3);
   transition: transform .14s, box-shadow .14s;
 }
@@ -187,7 +187,7 @@ h2 { margin: 4px 0 12px; font-size: 30px; color: var(--ink); }
 .wall-card:disabled { cursor: default; filter: saturate(.4) brightness(.96); }
 .wall-card .tag-hole { top: 8px; left: 10px; width: 12px; height: 12px; }
 .wall-card .wall-no { font-variant: small-caps; letter-spacing: .1em; font-size: 12.5px; color: var(--wisteria-deep); }
-.wall-card .wall-title { display: block; font-size: 19px; margin: 2px 0; line-height: 1.15; }
+.wall-card .wall-title { display: block; font-size: 16.5px; margin: 2px 0; line-height: 1.15; }
 .wall-card .wall-place { display: block; font-style: italic; font-size: 13px; color: var(--ink-soft); }
 .wall-card .wall-meta { display: block; margin-top: 8px; font-size: 13px; color: var(--ink-soft); padding-right: 46px; }
 .blossom-stamp {

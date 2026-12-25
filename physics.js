@@ -1,8 +1,8 @@
-// The Wisteria Wall v0.2.0 — pure deterministic sim.
+// The Wisteria Wall v0.3.0 — pure deterministic sim.
 // No DOM, no randomness: tendril growth, blossom hooks, sun
 // patches, named denials and ranks live here; the browser only
 // animates them.
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 // One verb: GROW. A wisteria tendril tip grows one trellis cell
 // per tap (WASD / arrows, or click a neighbouring cell). Grown
@@ -119,6 +119,84 @@ export const LEVELS = [
     par: 32, budget: 38,
     hint: 'The whole cottage at last light. Save the east pocket for last — and mind the sun patch in the thorn arch: not every patch is worth the climb.',
     sky: [0x323e66, 0xd07c5c], fog: 0xbb8268, sun: 0xff9e5f, sunAt: [-10, 2.0],
+  },  {
+    n: 7, name: 'The Westering Shade', place: 'West wall, shade gathering',
+    w: 10, h: 7, root: { x: 0, y: 0 },
+    hooks: [[0, 6], [5, 6], [9, 0], [9, 3]],
+    suns: [[2, 0], [6, 3]],
+    blocked: [T(9, 2), T(9, 4), T(3, 2), T(3, 3), T(3, 4),
+      S(6, 5), S(7, 5), T(6, 1), T(7, 1)],
+    shadeEvery: 5, aphidEvery: 3, aphidSeeds: [[8, 1], [1, 4]],
+    rules: { shade: false, aphids: false, pruning: false },
+    par: 26, budget: 32,
+    hint: 'Evening shade is gathering in the west — soon it will cost extra water to grow there. Finish the west hooks early, cross the wall, and save the east pocket for last.',
+    sky: [0x2c3760, 0xc97458], fog: 0xae7a62, sun: 0xff9455, sunAt: [-10, 1.8],
+  },
+  {
+    n: 8, name: 'The Aphid Bridge', place: 'Either side of the hedge, eggs hatching',
+    w: 10, h: 7, root: { x: 0, y: 0 },
+    hooks: [[0, 6], [4, 3], [9, 6], [9, 0], [2, 0]],
+    suns: [[6, 0], [7, 4]],
+    blocked: [T(4, 6), T(4, 5), S(4, 4), T(4, 2), T(4, 1), T(4, 0),
+      T(3, 4), T(3, 2), T(5, 4), T(5, 2), S(7, 2)],
+    shadeEvery: 5, aphidEvery: 3, aphidSeeds: [[3, 3], [5, 3], [8, 3]],
+    rules: { shade: false, aphids: false, pruning: false },
+    par: 29, budget: 35,
+    hint: 'Pale aphid eggs dot both mouths of the bridge — soon they will hatch and spread along the vine toward the tip. For now: finish the west side, cross once, and do not look back.',
+    sky: [0x273154, 0xc06a52], fog: 0xa1715e, sun: 0xff8b4e, sunAt: [-10, 1.6],
+  },
+  {
+    n: 9, name: "The Pruning Pocket", place: 'Below the shears, light failing',
+    w: 10, h: 7, root: { x: 0, y: 0 },
+    hooks: [[9, 0], [5, 3], [0, 6], [9, 5]],
+    suns: [[2, 0], [7, 5]],
+    blocked: [T(1, 3), T(2, 3), T(3, 3), T(4, 3), T(6, 3), T(7, 3),
+      T(8, 3), T(9, 3), S(2, 5), T(9, 6), T(9, 4), T(4, 2), T(6, 4)],
+    shadeEvery: 6, aphidEvery: 3, aphidSeeds: [[4, 0], [6, 6]],
+    rules: { shade: false, aphids: false, pruning: false },
+    par: 30, budget: 36,
+    hint: 'A thorn hedge bars the wall, with one bridge through it and a pocket at the far corner. Soon the shears will let you prune a boxed tip back — for now, cross once and save the pocket for last.',
+    sky: [0x222b4c, 0xb4614e], fog: 0x94675a, sun: 0xff8147, sunAt: [-10, 1.45],
+  },
+  {
+    n: 10, name: 'The Three Chambers', place: 'Chamber by chamber into dusk',
+    w: 11, h: 7, root: { x: 0, y: 0 },
+    hooks: [[0, 6], [5, 6], [5, 0], [10, 6], [10, 3]],
+    suns: [[2, 0], [8, 0]],
+    blocked: [T(3, 1), T(3, 2), T(3, 3), T(3, 4), T(3, 5),
+      T(7, 1), T(7, 2), T(7, 3), T(7, 4), T(7, 5),
+      T(10, 2), T(10, 4), S(5, 3)],
+    shadeEvery: 4, aphidEvery: 3, aphidSeeds: [[4, 6], [8, 6], [9, 1]],
+    rules: { shade: false, aphids: false, pruning: false },
+    par: 33, budget: 39,
+    hint: 'Two thorn hedges split the wall into three chambers, each entered over the top or under the bottom — never both. Finish a chamber before you leave it; the east pocket goes last.',
+    sky: [0x1e2646, 0xa8594a], fog: 0x875e56, sun: 0xff7841, sunAt: [-10, 1.3],
+  },
+  {
+    n: 11, name: 'The Spiral Trellis', place: 'Round the shuttered heart',
+    w: 11, h: 7, root: { x: 0, y: 0 },
+    hooks: [[0, 6], [10, 6], [10, 0], [5, 3], [2, 2]],
+    suns: [[5, 0], [8, 4]],
+    blocked: [T(2, 4), T(3, 4), T(4, 4), T(4, 3), T(4, 2),
+      T(6, 2), T(7, 2), T(7, 3), T(7, 4), S(8, 6), S(2, 0)],
+    shadeEvery: 4, aphidEvery: 3, aphidSeeds: [[3, 6], [5, 2]],
+    rules: { shade: false, aphids: false, pruning: false },
+    par: 30, budget: 36,
+    hint: 'Thorns curl round a hook at the heart of the wall. Spiral in past it, out along the bottom, and up the east side — the heart hook is a bridge, not a destination.',
+    sky: [0x1a2140, 0x9c5146], fog: 0x7a5652, sun: 0xff6f3b, sunAt: [-10, 1.15],
+  },
+  {
+    n: 12, name: 'The Night Wall', place: 'The whole cottage, night falling',
+    w: 11, h: 7, root: { x: 0, y: 0 },
+    hooks: [[0, 6], [5, 6], [10, 6], [10, 0], [5, 0], [10, 3]],
+    suns: [[2, 0], [8, 3]],
+    blocked: [T(10, 2), T(10, 4), T(3, 2), T(3, 3), T(3, 4),
+      T(7, 2), T(7, 3), T(7, 4), S(5, 3), S(1, 3)],
+    shadeEvery: 4, aphidEvery: 3, aphidSeeds: [[4, 6], [9, 4]],
+    rules: { shade: false, aphids: false, pruning: false },
+    par: 35, budget: 41,
+    hint: 'Six hooks, two thorn columns, and the east pocket waiting at the end of the night. Loop the top, thread the arch for its sun, and grow into the pocket last of all.',
+    sky: [0x161c38, 0x8f4a42], fog: 0x6d4f4e, sun: 0xff6636, sunAt: [-10, 1.0],
   },
 ];
 
