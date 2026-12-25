@@ -6,7 +6,7 @@
 <title>The Wisteria Wall</title>
 <meta name="description" content="A 3D trellis vine-growing puzzle. Grow the wisteria tendril cell by cell across the cottage wall, touch every blossom hook, and mind the pockets — your own vine cannot be crossed.">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=0.3.0">
+<link rel="stylesheet" href="style.css?v=0.4.0">
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
 </script>
@@ -62,9 +62,9 @@
     <button id="play-btn" class="grow-btn big"><span>Take up the watering can</span></button>
     <div id="wall-cards"></div>
     <div id="menu-chips">
-      <span class="chip sealed">? Shade drift · VII</span>
-      <span class="chip sealed">? Aphids · VIII</span>
-      <span class="chip sealed">? Pruning · IX</span>
+      <span class="chip live">Shade drift · VII</span>
+      <span class="chip live">Aphids · VIII</span>
+      <span class="chip live">Pruning · IX</span>
     </div>
     <div class="board-foot">
       <button id="how-btn" class="ghost-btn">How to grow</button>
@@ -90,13 +90,16 @@
     a pocket hook visited too early boxes the tip in, so save it
     for last. Rank is graded against solver par.</p>
     <p><strong>.</strong> waits, <strong>P</strong> pauses,
-    <strong>M</strong> mutes. Deeper walls bind three more rules,
-    one at a time: <strong>shade drift</strong> (VII — evening shade
-    takes a column at a time; growing into shade costs 2),
-    <strong>aphids</strong> (VIII — they spread along the vine
-    toward the tip and nibble it off) and <strong>pruning</strong>
-    (IX — <strong>X</strong> cuts the last segment back, for 1
-    water). X–XII bind all three.</p>
+    <strong>M</strong> mutes. Deeper walls bind three more rules:
+    <strong>shade drift</strong> (from VII — every few grows the
+    evening shade takes another column from the west; growing
+    into shade costs 2), <strong>aphids</strong> (from VIII —
+    growing onto a pale seed attaches one; they spread along the
+    vine toward the tip and nibble it off) and
+    <strong>pruning</strong> (from IX, with the shade —
+    <strong>X</strong> cuts the last segment back for 1 water,
+    the escape when the vine boxes itself in). X–XII bind all
+    three at once.</p>
     <button class="grow-btn close-btn" data-close="how"><span>Back to the wall</span></button>
   </section>
 </div>
@@ -140,6 +143,6 @@
   </section>
 </div>
 
-<script type="module" src="game.js?v=0.3.0"></script>
+<script type="module" src="game.js?v=0.4.0"></script>
 </body>
 </html>

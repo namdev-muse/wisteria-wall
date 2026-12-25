@@ -1,8 +1,8 @@
-// The Wisteria Wall v0.3.0 — pure deterministic sim.
+// The Wisteria Wall v0.4.0 — pure deterministic sim.
 // No DOM, no randomness: tendril growth, blossom hooks, sun
 // patches, named denials and ranks live here; the browser only
 // animates them.
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 // One verb: GROW. A wisteria tendril tip grows one trellis cell
 // per tap (WASD / arrows, or click a neighbouring cell). Grown
@@ -15,11 +15,15 @@ export const VERSION = '0.3.0';
 // named and free: grow into a shutter, into thorns, into your
 // own vine, off the wall, or after the wall is won/lost.
 //
-// Depth systems, defined here and smoke-tested bound, SEALED in
-// the UI as "?" chips until M4 (taught VII / VIII / IX, combined
-// X-XII). Each level carries its rules field; Walls I-III keep
-// all three sealed, but shade cadence, aphid seeds and aphid
-// cadence are already in the level data and shown subtly:
+// Depth systems, unsealed at M4 (v0.4.0): shade drift binds on
+// VII, aphids on VIII, pruning (with shade, already taught) on
+// IX, and all three combine on X-XII. Each level carries its
+// rules field; Walls I-VI keep all three sealed, but shade
+// cadence, aphid seeds and aphid cadence are in the level data
+// and shown subtly there. Bound pars are certified by the
+// ordered-path A* solver in tests/bot.js; ablation: every bound
+// wall's par is strictly above its sealed par (VII 26->27,
+// VIII 29->30, IX 30->32, X 33->35, XI 30->33, XII 35->39):
 //   shade   — every shadeEvery successful grows, the evening
 //             shade takes one more column from the west edge.
 //             Growing into a shaded column costs 2 water
@@ -127,9 +131,9 @@ export const LEVELS = [
     blocked: [T(9, 2), T(9, 4), T(3, 2), T(3, 3), T(3, 4),
       S(6, 5), S(7, 5), T(6, 1), T(7, 1)],
     shadeEvery: 5, aphidEvery: 3, aphidSeeds: [[8, 1], [1, 4]],
-    rules: { shade: false, aphids: false, pruning: false },
-    par: 26, budget: 32,
-    hint: 'Evening shade is gathering in the west — soon it will cost extra water to grow there. Finish the west hooks early, cross the wall, and save the east pocket for last.',
+    rules: { shade: true, aphids: false, pruning: false },
+    par: 27, budget: 33,
+    hint: 'Shade drift binds here: every 5 grows the evening shade takes another column from the west, and growing into shade costs 2 water. Finish the west hooks early, cross the wall, and save the east pocket for last.',
     sky: [0x2c3760, 0xc97458], fog: 0xae7a62, sun: 0xff9455, sunAt: [-10, 1.8],
   },
   {
@@ -140,9 +144,9 @@ export const LEVELS = [
     blocked: [T(4, 6), T(4, 5), S(4, 4), T(4, 2), T(4, 1), T(4, 0),
       T(3, 4), T(3, 2), T(5, 4), T(5, 2), S(7, 2)],
     shadeEvery: 5, aphidEvery: 3, aphidSeeds: [[3, 3], [5, 3], [8, 3]],
-    rules: { shade: false, aphids: false, pruning: false },
-    par: 29, budget: 35,
-    hint: 'Pale aphid eggs dot both mouths of the bridge — soon they will hatch and spread along the vine toward the tip. For now: finish the west side, cross once, and do not look back.',
+    rules: { shade: false, aphids: true, pruning: false },
+    par: 30, budget: 36,
+    hint: 'Aphids bind here: growing onto a pale seed attaches one to that segment, and every 3 grows each aphid spreads a segment toward the tip — reach the tip and it is nibbled off. Finish the west side, cross the bridge once, and keep growing away from them.',
     sky: [0x273154, 0xc06a52], fog: 0xa1715e, sun: 0xff8b4e, sunAt: [-10, 1.6],
   },
   {
@@ -152,10 +156,10 @@ export const LEVELS = [
     suns: [[2, 0], [7, 5]],
     blocked: [T(1, 3), T(2, 3), T(3, 3), T(4, 3), T(6, 3), T(7, 3),
       T(8, 3), T(9, 3), S(2, 5), T(9, 6), T(9, 4), T(4, 2), T(6, 4)],
-    shadeEvery: 6, aphidEvery: 3, aphidSeeds: [[4, 0], [6, 6]],
-    rules: { shade: false, aphids: false, pruning: false },
-    par: 30, budget: 36,
-    hint: 'A thorn hedge bars the wall, with one bridge through it and a pocket at the far corner. Soon the shears will let you prune a boxed tip back — for now, cross once and save the pocket for last.',
+    shadeEvery: 14, aphidEvery: 3, aphidSeeds: [[4, 0], [6, 6]],
+    rules: { shade: true, aphids: false, pruning: true },
+    par: 32, budget: 38,
+    hint: 'Pruning binds here, with the shade: X snips the last segment back for 1 water — the escape when the vine boxes itself in. Cross the hedge bridge once, save the corner pocket for last, and prune only when the route demands it.',
     sky: [0x222b4c, 0xb4614e], fog: 0x94675a, sun: 0xff8147, sunAt: [-10, 1.45],
   },
   {
@@ -167,9 +171,9 @@ export const LEVELS = [
       T(7, 1), T(7, 2), T(7, 3), T(7, 4), T(7, 5),
       T(10, 2), T(10, 4), S(5, 3)],
     shadeEvery: 4, aphidEvery: 3, aphidSeeds: [[4, 6], [8, 6], [9, 1]],
-    rules: { shade: false, aphids: false, pruning: false },
-    par: 33, budget: 39,
-    hint: 'Two thorn hedges split the wall into three chambers, each entered over the top or under the bottom — never both. Finish a chamber before you leave it; the east pocket goes last.',
+    rules: { shade: true, aphids: true, pruning: true },
+    par: 35, budget: 41,
+    hint: 'All three rules bind: shade from the west, aphids on the vine, shears in hand. Two thorn hedges split the wall into three chambers — finish a chamber before you leave it, and the east pocket goes last.',
     sky: [0x1e2646, 0xa8594a], fog: 0x875e56, sun: 0xff7841, sunAt: [-10, 1.3],
   },
   {
@@ -180,9 +184,9 @@ export const LEVELS = [
     blocked: [T(2, 4), T(3, 4), T(4, 4), T(4, 3), T(4, 2),
       T(6, 2), T(7, 2), T(7, 3), T(7, 4), S(8, 6), S(2, 0)],
     shadeEvery: 4, aphidEvery: 3, aphidSeeds: [[3, 6], [5, 2]],
-    rules: { shade: false, aphids: false, pruning: false },
-    par: 30, budget: 36,
-    hint: 'Thorns curl round a hook at the heart of the wall. Spiral in past it, out along the bottom, and up the east side — the heart hook is a bridge, not a destination.',
+    rules: { shade: true, aphids: true, pruning: true },
+    par: 33, budget: 39,
+    hint: 'Shade, aphids and shears all bind. Thorns curl round a hook at the heart of the wall — spiral in past it, out along the bottom, and up the east side before the shade and the aphids close in.',
     sky: [0x1a2140, 0x9c5146], fog: 0x7a5652, sun: 0xff6f3b, sunAt: [-10, 1.15],
   },
   {
@@ -193,9 +197,9 @@ export const LEVELS = [
     blocked: [T(10, 2), T(10, 4), T(3, 2), T(3, 3), T(3, 4),
       T(7, 2), T(7, 3), T(7, 4), S(5, 3), S(1, 3)],
     shadeEvery: 4, aphidEvery: 3, aphidSeeds: [[4, 6], [9, 4]],
-    rules: { shade: false, aphids: false, pruning: false },
-    par: 35, budget: 41,
-    hint: 'Six hooks, two thorn columns, and the east pocket waiting at the end of the night. Loop the top, thread the arch for its sun, and grow into the pocket last of all.',
+    rules: { shade: true, aphids: true, pruning: true },
+    par: 39, budget: 45,
+    hint: 'The Night Wall binds everything: shade every 4 grows, aphids spreading, shears for the boxed tip. Six hooks, two thorn columns — loop the top, thread the arch for its sun, and grow into the east pocket last of all.',
     sky: [0x161c38, 0x8f4a42], fog: 0x6d4f4e, sun: 0xff6636, sunAt: [-10, 1.0],
   },
 ];

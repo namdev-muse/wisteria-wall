@@ -33,16 +33,21 @@ hook** to bring the wall into bloom.
   persisted on the garden-label cards. **.** waits, **P**
   pauses, **M** mutes.
 
-Deeper walls will bind three more rules, one at a time — they
-are defined in the sim and shown as sealed "?" chips for now:
-**shade drift** (VII — evening shade takes a column at a time;
-growing into shade costs 2), **aphids** (VIII — they spread
-along the grown vine toward the tip and nibble it off) and
-**pruning** (IX — **X** cuts the last segment back for 1 water,
-the escape when the vine boxes itself in). Walls X–XII will
-bind all three.
+Deeper walls bind three more rules: **shade drift** (from
+VII — every few grows the evening shade takes another column
+from the west, and growing into shade costs 2 water),
+**aphids** (from VIII — growing onto a pale seed attaches one
+to that segment; every few grows each aphid spreads a segment
+toward the tip, and reaching the tip nibbles it off) and
+**pruning** (from IX, with the shade — **X** cuts the last
+segment back for 1 water, the escape when the vine boxes
+itself in, at the price of retreating toward whatever is
+behind it). Walls X–XII bind all three at once. Bound pars
+are certified by an ordered-path A* solver that models shade
+surcharges, aphid spread/nibble and prune actions; every
+bound wall's par sits strictly above its sealed par.
 
-## Walls (v0.3.0)
+## Walls (v0.4.0)
 
 | Wall | Name | Hooks | Par | Water |
 |---|---|---|---|---|
@@ -52,12 +57,12 @@ bind all three.
 | IV | The Side Pocket | 4 | 21 | 27 |
 | V | The Two Mouths | 5 | 28 | 34 |
 | VI | The Long Wall | 5 | 32 | 38 |
-| VII | The Westering Shade | 4 | 26 | 32 |
-| VIII | The Aphid Bridge | 5 | 29 | 35 |
-| IX | The Pruning Pocket | 4 | 30 | 36 |
-| X | The Three Chambers | 5 | 33 | 39 |
-| XI | The Spiral Trellis | 5 | 30 | 36 |
-| XII | The Night Wall | 6 | 35 | 41 |
+| VII | The Westering Shade | 4 | 27 | 33 |
+| VIII | The Aphid Bridge | 5 | 30 | 36 |
+| IX | The Pruning Pocket | 4 | 32 | 38 |
+| X | The Three Chambers | 5 | 35 | 41 |
+| XI | The Spiral Trellis | 5 | 33 | 39 |
+| XII | The Night Wall | 6 | 39 | 45 |
 
 Wall IV hides its pocket on the east side, entered from the
 north last of all. Wall V's middle hook is a bridge with two
@@ -66,11 +71,11 @@ vine strands the hooks behind you. Wall VI is the whole
 cottage at last light, with a sun patch in a thorn arch that
 costs more water to reach than it refunds.
 
-Walls VII–IX foreshadow the sealed rules in their hints — shade
-gathering in the west, aphid eggs on the bridge mouths, the
-shears waiting by the pocket — and X–XII combine the geometry:
-three chambers split by thorn hedges, a spiral round a heart
-hook, and the whole cottage at night with six hooks.
+Walls VII–IX each teach a rule — shade gathering in the west,
+aphid eggs on both bridge mouths, the shears by the pocket —
+and X–XII combine all three with harder geometry: three
+chambers split by thorn hedges, a spiral round a heart hook,
+and the whole cottage at night with six hooks.
 
 Pars are certified by the A* solver in `tests/bot.js`;
 seeded random bots clear ≤0.43%, and a greedy

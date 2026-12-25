@@ -1,12 +1,12 @@
-// The Wisteria Wall v0.3.0 — 3D trellis vine-growing puzzle.
+// The Wisteria Wall v0.4.0 — 3D trellis vine-growing puzzle.
 // Three.js 0.160.0 via CDN import map. Sim lives in physics.js;
 // this file builds the dusk cottage wall, the plant-tag UI kit,
 // Web Audio SFX and juice, and animates the sim's verdicts.
 import * as THREE from 'three';
 import {
   VERSION, LEVELS, levelByN, createState, applyAction,
-  hooksTouched, rankFor,
-} from './physics.js?v=0.3.0';
+  hooksTouched, rankFor, shadeCols,
+} from './physics.js?v=0.4.0';
 
 const params = new URLSearchParams(location.search);
 const unlockAll = params.get('unlock') === '1';
@@ -68,6 +68,9 @@ const sfx = {
   wait() { noiseBurst(0.2, { freq: 420, gain: 0.05 }); },
   click() { tone(660, 0.06, { type: 'triangle', gain: 0.08 }); },
   boxed() { tone(233, 0.3, { type: 'triangle', gain: 0.12, slide: -60 }); },
+  aphid() { tone(1175, 0.16, { type: 'square', gain: 0.05, slide: -500 }); tone(1568, 0.12, { type: 'square', gain: 0.04, delay: 0.09, slide: -700 }); },
+  nibble() { noiseBurst(0.12, { freq: 1800, gain: 0.13 }); tone(294, 0.25, { type: 'triangle', gain: 0.11, slide: -120 }); },
+  shade() { tone(175, 0.5, { type: 'sine', gain: 0.08, slide: -45 }); },
   win() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.5, { gain: 0.15, delay: i * 0.11 })); },
   lost() { [392, 330, 262].forEach((f, i) => tone(f, 0.45, { type: 'triangle', gain: 0.13, delay: i * 0.16 })); },
 };
@@ -206,6 +209,7 @@ const BLOSSOM_DIM = new THREE.MeshStandardMaterial({
 // ---------- level scene ----------
 let levelGroup = null, vineGroup = null, tipCurl = null;
 let hookVisuals = new Map(), sunVisuals = new Map();
+let shadeWash = null, shadeNext = null;
 let disposables = [];
 let currentLevel = LEVELS[0];
 
@@ -368,15 +372,24 @@ function buildLevel(level) {
     lath.castShadow = false;
   });
 
-  // Evening shade hint: soft plum wash on the west margin
-  // (shade drift is sealed at M1 — shown, not binding).
-  const shadeGeo = new THREE.PlaneGeometry(1.5, h + 1.6);
+  // Evening shade: plum wash over the shaded columns (bound
+  // from Wall VII — width follows shadeCols; sealed walls show
+  // a faint hint on the west margin). A paler strip previews
+  // the next column the shade will take.
+  const shadeGeo = new THREE.PlaneGeometry(1, h + 1.6);
   disposables.push(shadeGeo);
-  const shadeWash = new THREE.Mesh(shadeGeo, new THREE.MeshBasicMaterial({
+  shadeWash = new THREE.Mesh(shadeGeo, new THREE.MeshBasicMaterial({
     color: 0x3a2c5c, transparent: true, opacity: 0.16, depthWrite: false,
   }));
   shadeWash.position.set(-wallW / 2 + 0.75, h / 2 + 0.3, -0.12);
+  shadeWash.scale.x = 1.5;
   levelGroup.add(shadeWash);
+  shadeNext = new THREE.Mesh(shadeGeo, new THREE.MeshBasicMaterial({
+    color: 0x3a2c5c, transparent: true, opacity: 0.10, depthWrite: false,
+  }));
+  shadeNext.position.set(0, h / 2 + 0.3, -0.12);
+  shadeNext.visible = false;
+  levelGroup.add(shadeNext);
 
   // Blocked cells: shutters and thorn brambles.
   for (const b of level.blocked) {
@@ -480,14 +493,23 @@ function buildLevel(level) {
     hookVisuals.set(hx + ',' + hy, { group: g, dim, vivid });
   }
 
-  // Aphid seeds: three tiny green dots (sealed at M1).
+  // Aphid seeds: pale green eggs clustered in the cell corner;
+  // larger with a warning ring once aphids bind (Wall VIII+).
   for (const [ax, ay] of level.aphidSeeds) {
-    for (let i = 0; i < 3; i++) {
-      const geo = new THREE.SphereGeometry(0.035, 7, 6);
+    const bound = level.rules.aphids;
+    if (bound) {
+      const ringGeo = new THREE.TorusGeometry(0.3, 0.02, 6, 20);
+      disposables.push(ringGeo);
+      const ring = new THREE.Mesh(ringGeo, MAT.aphid);
+      ring.position.set(cellX(level, ax) + 0.24, cellY(ay) - 0.26, 0.04);
+      levelGroup.add(ring);
+    }
+    for (let i = 0; i < 4; i++) {
+      const geo = new THREE.SphereGeometry(bound ? 0.055 : 0.035, 7, 6);
       disposables.push(geo);
       const dot = new THREE.Mesh(geo, MAT.aphid);
-      dot.position.set(cellX(level, ax) + 0.3 + (hash(i + ax) - 0.5) * 0.16,
-        cellY(ay) - 0.32 + i * 0.09, 0.05);
+      dot.position.set(cellX(level, ax) + 0.24 + (hash(i + ax) - 0.5) * 0.2,
+        cellY(ay) - 0.26 + (hash(i * 3 + ay) - 0.5) * 0.2, 0.06);
       levelGroup.add(dot);
     }
   }
@@ -610,7 +632,7 @@ addEventListener('resize', fitCamera);
 // ---------- vine rendering ----------
 const leafGeoShared = new THREE.SphereGeometry(0.17, 8, 6);
 let segmentAnims = [];
-function rebuildVine(path, animateLast = false) {
+function rebuildVine(path, animateLast = false, aphids = []) {
   if (!vineGroup) return;
   while (vineGroup.children.length) vineGroup.remove(vineGroup.children[0]);
   segmentAnims = [];
@@ -664,6 +686,31 @@ function rebuildVine(path, animateLast = false) {
       segmentAnims.push({ obj: seg, born: performance.now() });
     }
   });
+  // Aphids riding the vine: plump green bodies with heads and
+  // legs, sitting on their segment, facing the tip.
+  for (const a of aphids) {
+    if (a.index < 0 || a.index >= path.length) continue;
+    const cell = path[a.index];
+    const g = new THREE.Group();
+    g.position.set(cellX(level, cell.x) + 0.16, cellY(cell.y) + 0.14, 0.3);
+    const bodyGeo = new THREE.SphereGeometry(0.11, 9, 8);
+    disposables.push(bodyGeo);
+    const body = new THREE.Mesh(bodyGeo, MAT.aphid);
+    body.scale.set(1, 0.85, 0.9);
+    body.castShadow = true;
+    g.add(body);
+    const headGeo = new THREE.SphereGeometry(0.06, 8, 7);
+    disposables.push(headGeo);
+    const head = new THREE.Mesh(headGeo, MAT.aphid);
+    head.position.set(0.11, 0.03, 0.02);
+    g.add(head);
+    for (let i = 0; i < 3; i++) {
+      const leg = box(0.16, 0.022, 0.022, MAT.thorn, -0.02 + i * 0.05, -0.1, 0.05, g);
+      leg.rotation.z = -0.7 + i * 0.35;
+      leg.castShadow = false;
+    }
+    vineGroup.add(g);
+  }
   // Tendril tip curl + bud.
   const tip = pts[pts.length - 1];
   tipCurl = new THREE.Group();
@@ -683,6 +730,28 @@ function rebuildVine(path, animateLast = false) {
 }
 
 function refreshCellVisuals(state) {
+  // Shade wash tracks the bound columns; next column previewed.
+  if (shadeWash) {
+    const level = currentLevel;
+    const cols = state.grows !== undefined ? shadeCols(state, level.rules) : 0;
+    if (level.rules.shade) {
+      shadeWash.material.opacity = 0.34;
+      shadeWash.scale.x = Math.max(0.001, cols);
+      shadeWash.position.x = -level.w / 2 + cols / 2;
+      shadeWash.visible = cols > 0;
+      if (shadeNext) {
+        shadeNext.visible = cols < level.w;
+        shadeNext.scale.x = 1;
+        shadeNext.position.x = -level.w / 2 + cols + 0.5;
+      }
+    } else {
+      shadeWash.material.opacity = 0.16;
+      shadeWash.scale.x = 1.5;
+      shadeWash.position.x = -(level.w + 2.6) / 2 + 0.75;
+      shadeWash.visible = true;
+      if (shadeNext) shadeNext.visible = false;
+    }
+  }
   const vine = new Set(state.path.map((c) => c.x + ',' + c.y));
   for (const [k, v] of hookVisuals) {
     const on = vine.has(k);
@@ -751,6 +820,7 @@ const els = {
   readout: $('readout'), banner: $('banner'), cards: $('wall-cards'),
   floaters: $('floaters'), winStamp: $('win-stamp'), winLine: $('win-line'),
   lostTitle: $('lost-title'), lostLine: $('lost-line'), nextBtn: $('next-btn'),
+  chips: $('rule-chips'), pruneBtn: $('prune-btn'),
   winMenuBtn: $('win-menu-btn'),
   muteBtn: $('mute-btn'),
 };
@@ -793,6 +863,16 @@ function refreshHUD() {
   els.pips.innerHTML = level.hooks.map((_, i) =>
     `<span class="pip${i < touched ? ' on' : ''}"></span>`).join('');
   els.muteBtn.textContent = settings.sound ? 'Snd' : 'Off';
+  const chip = (live, label) =>
+    `<span class="chip${live ? ' live' : ' sealed'}">${live ? '' : '? '}${label}</span>`;
+  els.chips.innerHTML =
+    chip(level.rules.shade, 'Shade drift · VII') +
+    chip(level.rules.aphids, 'Aphids · VIII') +
+    chip(level.rules.pruning, 'Pruning · IX');
+  els.pruneBtn.classList.toggle('sealed-btn', !level.rules.pruning);
+  els.pruneBtn.title = level.rules.pruning
+    ? 'Prune the last segment (X) — costs 1 water'
+    : 'Pruning is sealed until Wall IX';
 }
 function isUnlocked(n) {
   return unlockAll || n === 1 || !!ranks[n - 1];
@@ -850,7 +930,7 @@ function startWall(n) {
   screen = 'play';
   clearTimeout(overlayTimer);
   buildLevel(level);
-  rebuildVine(sim.path);
+  rebuildVine(sim.path, false, sim.aphids);
   refreshCellVisuals(sim);
   els.hud.classList.remove('hidden');
   showOverlay(null);
@@ -876,7 +956,7 @@ function doAction(action) {
   }
   sim = result.state;
   const grew = result.events.some((e) => e.kind === 'grow');
-  rebuildVine(sim.path, grew);
+  rebuildVine(sim.path, grew, sim.aphids);
   refreshCellVisuals(sim);
   const tip = sim.path[sim.path.length - 1];
   const tipWorld = new THREE.Vector3(cellX(currentLevel, tip.x), cellY(tip.y), 0.3);
@@ -908,12 +988,23 @@ function doAction(action) {
       message = 'Snip — the last segment falls. The tip retreats.';
     } else if (e.kind === 'boxed') {
       sfx.boxed();
-      message = 'The tip is boxed in by its own vine. Press R to regrow — pocket hooks go last.';
+      message = currentLevel.rules.pruning
+        ? 'The tip is boxed in by its own vine. Press X to prune it back, or R to regrow.'
+        : 'The tip is boxed in by its own vine. Press R to regrow — pocket hooks go last.';
       showBanner('Boxed in', 1400);
+    } else if (e.kind === 'aphid-attach') {
+      sfx.aphid();
+      floater(tip, 'aphids!', '#b7d977');
+      message = 'Aphids attach to that segment — they spread toward the tip. Keep growing away.';
     } else if (e.kind === 'aphid-nibble') {
-      message = 'Aphids nibble the tip clean off!';
+      sfx.nibble();
+      if (!settings.reduceShake) trauma = Math.min(1, trauma + 0.3);
+      floater({ x: e.x, y: e.y }, 'tip nibbled!', '#b7d977');
+      showBanner('Tip nibbled', 1300);
+      message = 'An aphid reached the tip and nibbled the segment clean off!';
     } else if (e.kind === 'shade') {
-      message = 'Evening shade takes another column from the west.';
+      sfx.shade();
+      message = `Evening shade takes another column from the west (${e.cols} shaded).`;
     }
   }
   if (message) setReadout(message);
@@ -1155,6 +1246,11 @@ window.__wisteria = {
     status: sim.status,
     readout: readoutText,
     sealedChips: document.querySelectorAll('#rule-chips .chip.sealed').length,
+    liveChips: document.querySelectorAll('#rule-chips .chip.live').length,
+    rules: { ...currentLevel.rules },
+    shadeCols: shadeCols(sim, currentLevel.rules),
+    aphids: sim.aphids.length,
+    grows: sim.grows,
     rank: ranks[currentLevel.n] || null,
   }),
 };
