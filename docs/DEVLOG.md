@@ -1,5 +1,13 @@
 # Devlog — The Wisteria Wall
 
+## v1.0.0 — M6, release (2026-12-26)
+
+- Release-only bump from the playtested v0.5.0 build: no
+  gameplay, feel or UI code changes. Twelve walls, shade
+  drift / aphids / pruning bound on VII–XII, solver-certified
+  pars, PEAK visual scorecard avg 2.6 with no category below
+  2, final live playthrough FUN GO.
+
 ## v0.5.0 — M5, the PEAK max-out (2026-12-26)
 
 - Materials: plaster gains weather stains and hairline cracks,
