@@ -1,4 +1,4 @@
-// The Wisteria Wall v0.5.0 — 3D trellis vine-growing puzzle.
+// The Wisteria Wall v1.0.0 — 3D trellis vine-growing puzzle.
 // Three.js 0.160.0 via CDN import map. Sim lives in physics.js;
 // this file builds the dusk cottage wall, the plant-tag UI kit,
 // Web Audio SFX and juice, and animates the sim's verdicts.
@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   VERSION, LEVELS, levelByN, createState, applyAction,
   hooksTouched, rankFor, shadeCols,
-} from './physics.js?v=0.5.0';
+} from './physics.js?v=1.0.0';
 
 const params = new URLSearchParams(location.search);
 const unlockAll = params.get('unlock') === '1';

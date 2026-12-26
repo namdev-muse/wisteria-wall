@@ -1,6 +1,6 @@
 {
   "name": "wisteria-wall",
-  "version": "0.5.0",
+  "version": "1.0.0",
   "description": "The Wisteria Wall \u2014 a 3D trellis vine-growing puzzle. Grow the tendril cell by cell across the cottage wall, touch every blossom hook, and save pocket hooks for last.",
   "type": "module",
   "private": true,
