@@ -1,4 +1,4 @@
-// The Wisteria Wall v0.5.0 — smoke tests for the pure sim:
+// The Wisteria Wall v1.0.0 — smoke tests for the pure sim:
 // grow / hook / sun / named free denials / ranks / wait-lose,
 // and the three depth systems unsealed (VII shade, VIII
 // aphids, IX shade+pruning, X-XII all three).
@@ -19,7 +19,7 @@ const play = (s, dirs, rules) => {
   return r;
 };
 
-check('version 0.5.0', VERSION === '0.5.0', VERSION);
+check('version 1.0.0', VERSION === '1.0.0', VERSION);
 check('twelve walls at M3', LEVELS.length === 12);
 for (const l of LEVELS) {
   check(`wall ${l.n} budget is par+6`, l.budget === l.par + 6, `${l.par}/${l.budget}`);

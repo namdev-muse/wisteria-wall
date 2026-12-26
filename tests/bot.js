@@ -1,4 +1,4 @@
-// The Wisteria Wall v0.5.0 — bot harness: ordered-path A*
+// The Wisteria Wall v1.0.0 — bot harness: ordered-path A*
 // solver certifies bound par for every wall (shade surcharge,
 // aphid spread/nibble and prune actions modelled); seeded
 // random, greedy-nearest-hook and no-input bots must fail

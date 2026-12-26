@@ -1,4 +1,4 @@
-// The Wisteria Wall v0.5.0 — headless render check: garden-label
+// The Wisteria Wall v1.0.0 — headless render check: garden-label
 // menu over the live wall, keyboard playthrough of Wall I at par,
 // named denials, pause/settings wiring, deep links, lost state,
 // size sweep (1280x720 / 2560x1080 / 1080x2340) with screenshots
@@ -27,7 +27,7 @@ const press = async (k, ms = 190) => {
 try {
   await game.goto('?unlock=1');
   let s = await state();
-  check('hook reports version 0.5.0', s.version === '0.5.0', s.version);
+  check('hook reports version 1.0.0', s.version === '1.0.0', s.version);
   check('menu first', s.screen === 'menu', s.screen);
   check('menu title visible', await page.locator('.title').isVisible());
   check('twelve wall cards', await page.locator('.wall-card').count() === 12);

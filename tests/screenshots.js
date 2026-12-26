@@ -1,4 +1,4 @@
-// The Wisteria Wall v0.5.0 — screenshot capture for README /
+// The Wisteria Wall v1.0.0 — screenshot capture for README /
 // scorecard evidence: menu, each wall mid-play, win, lost, and
 // the size sweep. Run after render-check (it reuses the harness).
 import path from 'node:path';
